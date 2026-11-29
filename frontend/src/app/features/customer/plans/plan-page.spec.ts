@@ -42,4 +42,15 @@ describe('PlanPage editing', () => {
     click('Create preliminary PDF report');await fixture.whenStable();
     expect(api.createReport).toHaveBeenCalledWith('p1',plan,'c1');
   });
+
+  it('restores the report action for an already-confirmed revision', async () => {
+    const confirmation={confirmationId:'c-existing',projectId:'p1',planId:'pl1',confirmedRevisionId:'r1',geometryHash:'g',validationId:'v1',confirmedAtUtc:'2026-11-29T00:00:00Z',warningAcknowledgement:true,publication:'Preliminary',notice:'Confirmed'};
+    const plan={planId:'pl1',projectId:'p1',revisionId:'r1',versionNumber:1,geometryHash:'g',landRevisionId:'l1',requirementsRevisionId:'q1',geometry:{schemaVersion:'1',projectId:'p1',planId:'pl1',landRevisionId:'l1',requirementsRevisionId:'q1',coordinateSystem:{type:'Local',unit:'m',origin:{x:0,y:0},xDirection:'East',yDirection:'North'},floors:[]},validation:{validationId:'v1',validatorVersion:'1',geometryHash:'g',geometryValid:true,requirementsMatch:true,regulatoryEvidenceStatus:'Unavailable',hasBlockingIssues:false,validatedAtUtc:'2026-11-28T00:00:00Z'},confirmation,createdAtUtc:'2026-11-28T00:00:00Z',changeSummary:null,notice:'Preliminary'};
+    const api={getPlan:()=>of(plan),listPlanVersions:()=>of([]),createReport:vi.fn(()=>of({reportId:'report1',projectId:'p1',status:'Queued',stateVersion:1,existing:false,notice:'Queued'}))};
+    TestBed.configureTestingModule({imports:[PlanPage],providers:[provideRouter([{path:'app/projects/:id/reports',component:ReportsStub}]),{provide:CustomerApi,useValue:api}]});
+    const fixture=TestBed.createComponent(PlanPage);fixture.componentRef.setInput('id','p1');fixture.componentRef.setInput('planId','pl1');fixture.detectChanges();await fixture.whenStable();fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('This exact plan revision is confirmed.');
+    expect(fixture.nativeElement.textContent).toContain('Create preliminary PDF report');
+    expect(fixture.nativeElement.textContent).not.toContain('Confirm this revision');
+  });
 });

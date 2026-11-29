@@ -28,8 +28,8 @@ Status vocabulary: `NOT STARTED`, `IN PROGRESS`, `UI IMPLEMENTED`, `CONTRACT VER
 | Staff portal | complete | authenticated module-aware dashboard, assigned-task transitions and proposal withdrawal implemented | dashboard/tasks/proposals verified; monitoring and policy reads remain | live role workflow pending provisioned staff identity | regression pending | UI IMPLEMENTED PARTIAL — add monitoring and policy views |
 | Admin portal | complete | authenticated shell, dashboard, account activation/suspension, task inventory, monitoring and audit-chain verification implemented | dashboard/accounts/tasks/monitoring/audit verified | live role workflow pending provisioned admin identity | layout regression pending | UI IMPLEMENTED PARTIAL — catalogue, architect and staff administration remain |
 | Reports/revisions | complete | exact confirmation, immediate preliminary-report creation, inventory and authenticated PDF download implemented | report create/list/status/download verified | real ready PDF created and downloaded in disposable desktop/mobile journeys | browser screenshots and PDF assertions | LIVE INTEGRATED |
-| Global states/accessibility | complete | shared primitives and corrected public semantics/contrast | RFC 7807/error codes verified | n/a | 0 raw colours; 56/56 contrast pairs; axe 10/10 desktop/mobile routes | VERIFIED COMPLETE for tested routes |
-| Final handover | complete | n/a | reconciled matrix and route inventory | local services verified | final handover report | VERIFIED COMPLETE with evidence-based limitations |
+| Global states/accessibility | complete | shared primitives and corrected public semantics/contrast | RFC 7807/error codes verified | n/a | 0 raw colours across 209 files; 56/56 contrast; 32/32 applicable Playwright checks across four widths | VERIFIED COMPLETE for tested routes |
+| Final handover | complete | n/a | reconciled matrix and route inventory | disposable generation-to-PDF plus prior customer integrations verified | 264/264 tests; production/mock builds; evidence report | VERIFIED COMPLETE with evidence-based limitations |
 
 ## Runtime evidence
 
@@ -43,4 +43,4 @@ Status vocabulary: `NOT STARTED`, `IN PROGRESS`, `UI IMPLEMENTED`, `CONTRACT VER
 
 ## Exact resume point
 
-2026-11-29 checkpoint `701dc9e`: requirements catalogue discovery and first-time creation are implemented. Current work continues from actionable generation prerequisites and lifecycle navigation into the live generation-to-report journey. Do not commit an operator-specific origin.
+2026-11-29 final frontend checkpoint: requirements creation and the supported land → requirements → generation → selection → editor handoff → confirmation → preliminary PDF path are implemented and live verified at desktop and mobile widths. Remaining work is backend/identity/data-policy gated as documented in `FINAL-HANDOVER.md`. Do not commit an operator-specific origin.

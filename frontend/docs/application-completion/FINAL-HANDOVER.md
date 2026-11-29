@@ -1,8 +1,8 @@
 # BuildMind frontend final handover
 
-Date: 2026-11-28  
-Branch: `cinematic-v2`  
-Backend contract HEAD: `25309cd82417fb1e821a09f4e9fbc6084dfc0b2f`
+Date: 2026-11-29
+Branch: `feature/buildmind-full-frontend`
+Requirements catalogue contract checkpoint: `6c8b77293c0da9365d06a4be51f7007d102c7110`
 
 ## Delivered application
 
@@ -29,8 +29,9 @@ All application branches require the authenticated session guard. Privileged rol
 
 ## Verification evidence
 
-- `npm run verify`: typecheck and lint passed; token enforcement passed with 0 raw colours across 205 files; 56/56 WCAG contrast pairs passed; 245/245 unit tests passed with coverage; production and mock builds passed.
-- Unit coverage: 67.27% statements, 77.03% branches, 43.72% functions, 70.40% lines.
+- `npm run verify`: typecheck and lint passed; token enforcement passed with 0 raw colours across 209 files; 56/56 WCAG contrast pairs passed; 264/264 unit/component tests passed; production and mock builds passed.
+- Unit coverage: 67.34% statements, 73.35% branches, 43.91% functions, 71.82% lines.
+- Complete Playwright matrix: 32/32 applicable public/auth/accessibility checks passed across 360, 768, 1024 and 1280 px; 24 live-only cases skipped without their runtime variables.
 - Public Playwright: 6/6 selected desktop/mobile journeys passed, including seven responsive widths, navigation, no overflow, reduced motion and absence of cinematic runtime.
 - Accessibility Playwright/axe: 10/10 public/auth checks passed at 360 px and 1280 px after correcting description-list semantics and warm-theme contrast.
 - Live customer Playwright: 2/2 sequential journeys passed against disposable local accounts/data: register, sign in, dashboard, create/update/search/lifecycle, profile/session revocation and PDF/JPEG/PNG survey intake.
@@ -77,9 +78,9 @@ Mailpit: `http://localhost:8027`
 - A new customer architect request cannot safely be created until the backend exposes the authoritative current policy version. Existing requests remain visible.
 - Architect, staff and admin live browser journeys require separately provisioned privileged identities. Customer credentials cannot and must not be elevated by the frontend.
 - Staff policy/monitoring surfaces and admin catalogue/architect/staff administration are only partially surfaced; their backend contracts remain authoritative and unchanged.
-- First-time requirements creation and richer nested spaces need a typed catalogue/bootstrap contract.
+- First-time catalogue-driven requirements creation is live verified. Richer nested-space modelling remains outside the current authoritative contract.
 - Survey extraction review needs a synthetic document the local OCR service can successfully extract; invalid minimal files only verify intake/failure-safe behavior.
-- Generation, plan editing, AI refinement, confirmation and report creation need the complete confirmed-land/requirements workflow before end-to-end live evidence can be produced.
+- Generation, alternative selection, plan handoff, explicit warning acknowledgement, confirmation and PDF reporting are live verified. Supported room-resize and AI-refinement mutation paths retain unit/API coverage but were not mutated in the disposable live journey.
 - External SMTP, production hosting, approved regulation data and independent-PC acceptance remain external decisions. Local Mailpit is not real email delivery.
 
 No backend source, dependency manifest, security setting, original checkpoint or remote branch was modified. No push was performed.
