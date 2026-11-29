@@ -43,6 +43,18 @@ import { AccountSession, CustomerApi, CustomerProfile, SecurityEvent, SecuritySt
           <h2 class="text-xl text-text">Account security</h2>
           @if (security(); as state) {
             <p class="mt-3 text-sm text-muted">Email status: <span class="text-text">{{ state.emailVerified ? 'Verified' : state.verificationPending ? 'Verification pending' : 'Not verified' }}</span></p>
+            @if (!state.emailVerified) {
+              @if (verificationMessage()) { <bm-form-alert class="mt-5" tone="success" [message]="verificationMessage()!" /> }
+              @if (verificationSubmit.error(); as error) { <bm-form-alert class="mt-5" tone="error" heading="Verification unavailable" [message]="error.message" /> }
+              <button class="mt-5" bmButton type="button" variant="secondary" [loading]="verificationSubmit.pending()" (click)="requestVerification()">{{ state.verificationPending ? 'Send a new verification code' : 'Send verification code' }}</button>
+              @if (state.verificationPending || verificationMessage()) {
+                <form [formGroup]="verificationForm" (ngSubmit)="confirmVerification()" class="mt-5 flex flex-col gap-4" novalidate>
+                  <bm-form-field label="Verification code" [control]="verificationForm.controls.code" [required]="true" hint="Enter the 64-character code from the verification email."><input bmInput formControlName="code" autocomplete="one-time-code" maxlength="64" /></bm-form-field>
+                  @if (verificationConfirm.error(); as error) { <bm-form-alert tone="error" heading="Code not accepted" [message]="error.message" /> }
+                  <button bmButton type="submit" [loading]="verificationConfirm.pending()">Confirm email</button>
+                </form>
+              }
+            }
           }
           @if (passwordDone()) { <bm-form-alert class="mt-5" tone="success" message="Password changed. Sign in again on other devices when asked." /> }
           @if (passwordSubmit.error(); as error) { <bm-form-alert class="mt-5" tone="error" heading="Password not changed" [message]="error.message" /> }
@@ -113,6 +125,9 @@ export class ProfilePage {
   protected readonly passwordDone = signal(false);
   protected readonly profileSubmit = createSubmitState();
   protected readonly passwordSubmit = createSubmitState();
+  protected readonly verificationSubmit = createSubmitState();
+  protected readonly verificationConfirm = createSubmitState();
+  protected readonly verificationMessage = signal<string | null>(null);
   protected readonly profileForm = this.fb.group({
     fullName: ['', [Validators.required, notBlank, Validators.maxLength(100)]],
     phoneNumber: ['', [sriLankaPhone]],
@@ -125,6 +140,9 @@ export class ProfilePage {
     },
     { validators: [fieldsMatch('newPassword', 'confirmPassword')] },
   );
+  protected readonly verificationForm = this.fb.group({
+    code: ['', [Validators.required, Validators.pattern(/^[0-9a-fA-F]{64}$/)]],
+  });
 
   constructor() {
     effect(() => { const error = this.profileSubmit.error(); if (error) applyServerErrors(this.profileForm, error); });
@@ -167,6 +185,23 @@ export class ProfilePage {
       next: () => { this.revokingSession.set(null); this.loadSessions(); },
       error: (error: AppError) => { this.revokingSession.set(null); this.sessionsError.set(error); },
     });
+  }
+
+  protected requestVerification(): void {
+    this.verificationMessage.set(null);
+    this.verificationSubmit.run(
+      () => this.api.requestEmailVerification(),
+      () => { this.verificationMessage.set('A single-use verification code was sent to your account email.'); this.security.update((value) => value ? { ...value, verificationPending: true } : value); },
+    );
+  }
+
+  protected confirmVerification(): void {
+    this.verificationForm.markAllAsTouched();
+    if (this.verificationForm.invalid) return;
+    this.verificationConfirm.run(
+      () => this.api.confirmEmailVerification(this.verificationForm.controls.code.value),
+      () => { this.verificationMessage.set('Email address verified.'); this.verificationForm.reset(); this.security.update((value) => value ? { ...value, emailVerified: true, verificationPending: false } : value); },
+    );
   }
 
   protected saveProfile(): void {

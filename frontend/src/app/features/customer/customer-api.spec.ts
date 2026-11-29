@@ -1,10 +1,61 @@
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom, of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
+import * as z from 'zod/mini';
 import { ApiClient } from '../../core/api/api-client';
-import { CustomerApi } from './customer-api';
+import { CustomerApi, landResponseSchema, requirementsResponseSchema, surveyExtractionSchema, surveyStatusSchema } from './customer-api';
 
 describe('CustomerApi', () => {
+  it('accepts queued and completed survey status responses with no failure code', () => {
+    const queued = z.safeParse(surveyStatusSchema, {
+      surveyId: 'survey-1', status: 'Queued', stateVersion: 1,
+      uploadedAtUtc: '2026-11-28T05:00:00Z', completedAtUtc: null, failureCode: null,
+    });
+    const completed = z.safeParse(surveyStatusSchema, {
+      surveyId: 'survey-1', status: 'Completed', stateVersion: 2,
+      uploadedAtUtc: '2026-11-28T05:00:00Z', completedAtUtc: '2026-11-28T05:00:02Z', failureCode: null,
+    });
+
+    expect(queued.success).toBe(true);
+    expect(completed.success).toBe(true);
+  });
+
+  it('accepts a failed survey status response with its server failure code', () => {
+    const result = z.safeParse(surveyStatusSchema, {
+      surveyId: 'survey-1', status: 'Failed', stateVersion: 2,
+      uploadedAtUtc: '2026-11-28T05:00:00Z', completedAtUtc: null, failureCode: 'OCR_FAILED',
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it('accepts an unavailable extraction response with nullable failure evidence', () => {
+    const result = z.safeParse(surveyExtractionSchema, {
+      extraction: null, failureCode: null, notice: 'Extraction is not available yet.',
+      processingStatus: 'Processing', surveyId: 'survey-1',
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it('accepts authoritative extraction evidence with nullable source and optional evidence values', () => {
+    const result = z.safeParse(surveyExtractionSchema, {
+      surveyId: 'survey-1', processingStatus: 'Completed', failureCode: null, notice: 'Review evidence.',
+      extraction: { extractionId: 'extraction-1', outcome: 'NEEDS_REVIEW', method: 'OCR', createdAtUtc: '2026-11-29T00:00:00Z', evidence: {
+        extraction_id: 'extraction-1', file_id: 'file-1', status: 'NEEDS_REVIEW', completed_at_utc: null,
+        measurements: [{ measurement_name: 'North boundary', value: null, unit: 'unknown', confidence: null, review_status: 'REVIEW_REQUIRED', source: { file_id: 'file-1', page_number: null, reference_text: null } }],
+        lot_reference: null, reported_area: null, diagnostics: ['Manual review required.'],
+      } },
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it('accepts documented 204 empty responses for land and requirements', () => {
+    expect(z.safeParse(landResponseSchema, null).success).toBe(true);
+    expect(z.safeParse(requirementsResponseSchema, null).success).toBe(true);
+  });
+
   it('sends the server revision when updating a project', async () => {
     const project = {
       id: 'project-1', name: 'Courtyard home', projectType: 'NewBuild', locationReference: 'Kandy',
@@ -35,6 +86,27 @@ describe('CustomerApi', () => {
       'api/v1/users/me/security-events', expect.anything(),
       expect.objectContaining({ params: { page: 1, pageSize: 20 } }),
     );
+  });
+
+  it('uses the authenticated code-based email verification contracts', async () => {
+    const api = { post: vi.fn(() => of(null)) };
+    TestBed.configureTestingModule({ providers: [{ provide: ApiClient, useValue: api }] });
+    const customer = TestBed.inject(CustomerApi);
+
+    await firstValueFrom(customer.requestEmailVerification());
+    await firstValueFrom(customer.confirmEmailVerification('a'.repeat(64)));
+
+    expect(api.post).toHaveBeenNthCalledWith(1, 'api/v1/users/me/email-verification', {}, expect.anything(), expect.objectContaining({ contractId: 'customer.emailVerification.request' }));
+    expect(api.post).toHaveBeenNthCalledWith(2, 'api/v1/users/me/email-verification/confirm', { code: 'a'.repeat(64) }, expect.anything(), expect.objectContaining({ contractId: 'customer.emailVerification.confirm' }));
+  });
+
+  it('sends all authoritative password-change fields', async () => {
+    const api = { post: vi.fn(() => of(null)) };
+    TestBed.configureTestingModule({ providers: [{ provide: ApiClient, useValue: api }] });
+    await firstValueFrom(TestBed.inject(CustomerApi).changePassword('OldPassword1', 'NewPassword2'));
+    expect(api.post).toHaveBeenCalledWith('api/v1/users/me/password', {
+      currentPassword: 'OldPassword1', newPassword: 'NewPassword2', confirmPassword: 'NewPassword2',
+    }, expect.anything(), expect.objectContaining({ contractId: 'customer.password.change' }));
   });
 
   it('unwraps the verified session-list envelope', async () => {

@@ -56,7 +56,7 @@ import { CustomerApi, SurveyExtraction, SurveyReviewDecision } from '../customer
                     <thead class="text-muted"><tr><th class="py-3 pr-4 font-medium">Field</th><th class="py-3 pr-4 font-medium">Value</th><th class="py-3 pr-4 font-medium">Review</th><th class="py-3 font-medium">Source</th></tr></thead>
                     <tbody class="divide-y divide-border">
                       @for (measurement of data.extraction.evidence.measurements; track $index) {
-                        <tr><td class="py-4 pr-4 text-text">{{ measurement.measurement_name }}</td><td class="py-4 pr-4 tabular-nums text-text">{{ measurement.value }} {{ measurement.unit }}</td><td class="py-4 pr-4 text-muted">{{ measurement.review_status }}</td><td class="py-4 text-muted">Page {{ measurement.source.page_number }} · {{ measurement.source.reference_text }}</td></tr>
+                        <tr><td class="py-4 pr-4 text-text">{{ measurement.measurement_name }}</td><td class="py-4 pr-4 tabular-nums text-text">{{ measurement.value === null ? 'Not extracted' : measurement.value + ' ' + measurement.unit }}</td><td class="py-4 pr-4 text-muted">{{ measurement.review_status }}</td><td class="py-4 text-muted">{{ measurement.source.page_number === null ? 'Page unavailable' : 'Page ' + measurement.source.page_number }} · {{ measurement.source.reference_text ?? 'No source text returned' }}</td></tr>
                         <tr><td colspan="4" class="pb-4"><label class="text-sm text-muted">Review decision
                           <select class="ml-3 rounded-md border border-border bg-surface px-3 py-2 text-text" [ngModel]="decisionAt($index).action" (ngModelChange)="setAction($index, $event)">
                             <option value="CONFIRM">Confirm extracted value</option><option value="CORRECT">Correct value</option><option value="REJECT">Reject value</option>
@@ -79,8 +79,8 @@ import { CustomerApi, SurveyExtraction, SurveyReviewDecision } from '../customer
               }
             </section>
             <dl class="border-l border-border pl-6 text-sm xl:col-start-2">
-              <div class="pb-4"><dt class="text-muted">Lot reference</dt><dd class="mt-1 text-text">{{ data.extraction.evidence.lot_reference.value }}</dd></div>
-              <div class="border-t border-border py-4"><dt class="text-muted">Reported area</dt><dd class="mt-1 tabular-nums text-text">{{ data.extraction.evidence.reported_area.value }} {{ data.extraction.evidence.reported_area.unit }}</dd></div>
+              <div class="pb-4"><dt class="text-muted">Lot reference</dt><dd class="mt-1 text-text">{{ data.extraction.evidence.lot_reference?.value ?? 'Not extracted' }}</dd></div>
+              <div class="border-t border-border py-4"><dt class="text-muted">Reported area</dt><dd class="mt-1 tabular-nums text-text">{{ data.extraction.evidence.reported_area ? data.extraction.evidence.reported_area.value + ' ' + data.extraction.evidence.reported_area.unit : 'Not extracted' }}</dd></div>
               <div class="border-t border-border pt-4"><dt class="text-muted">Method</dt><dd class="mt-1 text-text">{{ data.extraction.method }}</dd></div>
             </dl>
           </div>
@@ -116,7 +116,7 @@ export class SurveyEvidencePage implements OnDestroy {
   protected load(): void {
     this.loading.set(true); this.error.set(null);
     this.api.getSurveyExtraction(this.id(), this.surveyId()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (result) => { this.result.set(result); this.decisions.set(result.extraction?.evidence.measurements.map((_, measurementIndex) => ({ measurementIndex, action: 'CONFIRM' as const })) ?? []); this.loading.set(false); },
+      next: (result) => { this.result.set(result); this.decisions.set(result.extraction?.evidence.measurements.map((measurement, measurementIndex) => ({ measurementIndex, action: measurement.value === null ? 'REJECT' as const : 'CONFIRM' as const })) ?? []); this.loading.set(false); },
       error: (error: AppError) => { this.error.set(error); this.loading.set(false); },
     });
     this.loadFile();
