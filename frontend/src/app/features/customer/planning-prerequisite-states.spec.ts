@@ -35,5 +35,8 @@ describe('customer planning prerequisite states', () => {
     const fixture = TestBed.createComponent(GenerationPage);
     fixture.componentRef.setInput('id', 'project-1'); fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Planning prerequisites are incomplete');
+    const links = Array.from(fixture.nativeElement.querySelectorAll('a') as NodeListOf<HTMLAnchorElement>).map((link) => ({ text: link.textContent?.trim(), href: link.getAttribute('href') }));
+    expect(links).toContainEqual({ text: 'Complete land boundary', href: '/app/projects/project-1/land' });
+    expect(links).toContainEqual({ text: 'Create home requirements', href: '/app/projects/project-1/requirements' });
   });
 });
