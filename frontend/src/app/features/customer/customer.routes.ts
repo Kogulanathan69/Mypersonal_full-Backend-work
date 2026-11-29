@@ -49,4 +49,9 @@ export const CUSTOMER_ROUTES: Routes = [
     title: 'Profile and security',
     loadComponent: () => import('./profile/profile-page').then((m) => m.ProfilePage),
   },
+  {
+    path: 'notifications',
+    title: 'Notifications',
+    loadComponent: () => import('./notifications/notifications-page').then((m) => m.NotificationsPage),
+  },
 ];

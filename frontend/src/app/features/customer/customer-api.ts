@@ -17,6 +17,13 @@ const projectSchema = z.object({
 
 const projectsSchema = z.array(projectSchema);
 const unreadSchema = z.object({ unread: z.number() });
+const notificationSchema = z.object({
+  id: z.string(), title: z.string(), body: z.string(), kind: z.string(),
+  link: z.nullable(z.string()), readAtUtc: z.nullable(z.string()), createdAtUtc: z.string(),
+});
+const notificationsSchema = z.object({ items: z.array(notificationSchema), page: z.number(), pageSize: z.number(), total: z.number() });
+const markedSchema = z.object({ marked: z.number() });
+const notificationPreferencesSchema = z.object({ emailEnabled: z.boolean() });
 const profileSchema = z.object({
   id: z.string(),
   email: z.string(),
@@ -78,27 +85,27 @@ const surveySummarySchema = z.object({
 });
 const surveyListSchema = z.object({ items: z.optional(z.nullable(z.array(surveySummarySchema))) });
 const surveyUploadSchema = z.object({ status: z.string(), surveyId: z.string(), uploadedAtUtc: z.string() });
-const surveyStatusSchema = z.object({
+export const surveyStatusSchema = z.object({
   surveyId: z.string(), status: z.string(), stateVersion: z.number(), uploadedAtUtc: z.string(),
-  completedAtUtc: z.nullable(z.unknown()), failureCode: z.string(),
+  completedAtUtc: z.nullable(z.string()), failureCode: z.nullable(z.string()),
 });
-const evidenceSourceSchema = z.object({ file_id: z.string(), page_number: z.number(), reference_text: z.string() });
+const evidenceSourceSchema = z.object({ file_id: z.string(), page_number: z.nullable(z.number()), reference_text: z.nullable(z.string()) });
 const extractedMeasurementSchema = z.object({
-  measurement_name: z.string(), value: z.number(), unit: z.string(), confidence: z.nullable(z.unknown()),
+  measurement_name: z.string(), value: z.nullable(z.number()), unit: z.string(), confidence: z.nullable(z.number()),
   source: evidenceSourceSchema, review_status: z.string(),
 });
-const surveyExtractionSchema = z.object({
+export const surveyExtractionSchema = z.object({
   extraction: z.nullable(z.object({
     createdAtUtc: z.string(), extractionId: z.string(), method: z.string(), outcome: z.string(),
     evidence: z.object({
       extraction_id: z.string(), file_id: z.string(), status: z.string(),
       measurements: z.array(extractedMeasurementSchema),
-      lot_reference: z.object({ value: z.string(), source: evidenceSourceSchema, review_status: z.string() }),
-      reported_area: z.object({ value: z.number(), unit: z.string(), source: evidenceSourceSchema, review_status: z.string() }),
-      diagnostics: z.array(z.unknown()), completed_at_utc: z.nullable(z.unknown()),
+      lot_reference: z.nullable(z.object({ value: z.string(), source: evidenceSourceSchema, review_status: z.string() })),
+      reported_area: z.nullable(z.object({ value: z.number(), unit: z.string(), source: evidenceSourceSchema, review_status: z.string() })),
+      diagnostics: z.array(z.string()), completed_at_utc: z.nullable(z.string()),
     }),
   })),
-  failureCode: z.nullable(z.unknown()), notice: z.string(), processingStatus: z.string(), surveyId: z.string(),
+  failureCode: z.nullable(z.string()), notice: z.string(), processingStatus: z.string(), surveyId: z.string(),
 });
 const surveyReviewSchema = z.object({
   notice: z.string(),
@@ -119,6 +126,7 @@ const landSchema = z.object({
   coordinateSystem: coordinateSystemSchema, areaM2: z.number(), edgeCount: z.number(), surveyId: z.nullable(z.string()),
   createdAtUtc: z.string(), geometryDigest: z.string(), provenance: z.string(),
 });
+export const landResponseSchema = z.nullable(landSchema);
 const landValidationSchema = z.object({ areaM2: z.nullable(z.number()), code: z.string(), edgeCount: z.nullable(z.number()), persisted: z.boolean(), valid: z.boolean() });
 const landEdgeSchema = z.object({
   edgeId: z.string(), start: z.array(z.number()), end: z.array(z.number()), lengthM: z.number(),
@@ -134,6 +142,7 @@ const requirementsSchema = z.object({
   floorCount: z.number(), groundFloorRooms: z.array(z.object({ count: z.number(), roomType: z.string() })),
   additionalSpaces: z.array(z.unknown()), relationships: z.array(z.unknown()), designMethod: z.nullable(z.unknown()), createdAtUtc: z.string(),
 });
+export const requirementsResponseSchema = z.nullable(requirementsSchema);
 const planPointSchema = z.object({ x: z.number(), y: z.number() });
 const planGeometrySchema = z.object({
   schemaVersion: z.string(), projectId: z.string(), planId: z.string(), landRevisionId: z.string(), requirementsRevisionId: z.string(),
@@ -174,6 +183,8 @@ export type CustomerProfile = z.infer<typeof profileSchema>;
 export type SecurityStatus = z.infer<typeof securitySchema>;
 export type AccountSession = z.infer<typeof sessionSchema>;
 export type SecurityEvent = z.infer<typeof securityEventSchema>;
+export type CustomerNotification = z.infer<typeof notificationSchema>;
+export type NotificationPreferences = z.infer<typeof notificationPreferencesSchema>;
 export type ProjectLifecycle = z.infer<typeof lifecycleSchema>;
 export type SurveySummary = z.infer<typeof surveySummarySchema>;
 export type SurveyStatus = z.infer<typeof surveyStatusSchema>;
@@ -250,6 +261,36 @@ export class CustomerApi {
       })));
   }
 
+  listNotifications(page = 1, pageSize = 20): Observable<z.infer<typeof notificationsSchema>> {
+    return this.api.get('api/v1/notifications', notificationsSchema, {
+      contractId: CUSTOMER_CONTRACTS.notificationsList.id, params: { page, pageSize },
+    });
+  }
+
+  markNotificationRead(notificationId: string): Observable<void> {
+    return this.api.post(`api/v1/notifications/${encodeURIComponent(notificationId)}/read`, {}, emptySchema, {
+      contractId: CUSTOMER_CONTRACTS.notificationRead.id,
+    }).pipe(map(() => undefined));
+  }
+
+  markAllNotificationsRead(): Observable<number> {
+    return this.api.post('api/v1/notifications/read-all', {}, markedSchema, {
+      contractId: CUSTOMER_CONTRACTS.notificationsReadAll.id,
+    }).pipe(map((value) => value.marked));
+  }
+
+  getNotificationPreferences(): Observable<NotificationPreferences> {
+    return this.api.get('api/v1/users/me/notification-preferences', notificationPreferencesSchema, {
+      contractId: CUSTOMER_CONTRACTS.notificationPreferencesGet.id,
+    });
+  }
+
+  updateNotificationPreferences(emailEnabled: boolean): Observable<NotificationPreferences> {
+    return this.api.put('api/v1/users/me/notification-preferences', { emailEnabled }, notificationPreferencesSchema, {
+      contractId: CUSTOMER_CONTRACTS.notificationPreferencesUpdate.id,
+    });
+  }
+
   getProfile(): Observable<CustomerProfile> {
     return this.api.get('api/v1/users/me', profileSchema, {
       contractId: CUSTOMER_CONTRACTS.profileGet.id,
@@ -266,6 +307,18 @@ export class CustomerApi {
     return this.api.get('api/v1/users/me/security', securitySchema, {
       contractId: CUSTOMER_CONTRACTS.securityGet.id,
     });
+  }
+
+  requestEmailVerification(): Observable<void> {
+    return this.api.post('api/v1/users/me/email-verification', {}, emptySchema, {
+      contractId: CUSTOMER_CONTRACTS.verificationRequest.id,
+    }).pipe(map(() => undefined));
+  }
+
+  confirmEmailVerification(code: string): Observable<void> {
+    return this.api.post('api/v1/users/me/email-verification/confirm', { code }, emptySchema, {
+      contractId: CUSTOMER_CONTRACTS.verificationConfirm.id,
+    }).pipe(map(() => undefined));
   }
 
   changePassword(currentPassword: string, newPassword: string): Observable<void> {
@@ -358,8 +411,8 @@ export class CustomerApi {
     );
   }
 
-  getLand(projectId: string): Observable<LandGeometry> {
-    return this.api.get(`api/v1/projects/${encodeURIComponent(projectId)}/land`, landSchema, { contractId: CUSTOMER_CONTRACTS.landGet.id });
+  getLand(projectId: string): Observable<LandGeometry | null> {
+    return this.api.get(`api/v1/projects/${encodeURIComponent(projectId)}/land`, landResponseSchema, { contractId: CUSTOMER_CONTRACTS.landGet.id });
   }
 
   getLandEdges(projectId: string): Observable<readonly LandEdge[]> {
@@ -377,8 +430,8 @@ export class CustomerApi {
     }, landSchema, { contractId: CUSTOMER_CONTRACTS.landConfirm.id });
   }
 
-  getRequirements(projectId: string): Observable<RequirementsSnapshot> {
-    return this.api.get(`api/v1/projects/${encodeURIComponent(projectId)}/requirements`, requirementsSchema, { contractId: CUSTOMER_CONTRACTS.requirementsGet.id });
+  getRequirements(projectId: string): Observable<RequirementsSnapshot | null> {
+    return this.api.get(`api/v1/projects/${encodeURIComponent(projectId)}/requirements`, requirementsResponseSchema, { contractId: CUSTOMER_CONTRACTS.requirementsGet.id });
   }
 
   saveRequirements(projectId: string, input: SaveRequirementsInput): Observable<RequirementsSnapshot> {

@@ -41,6 +41,11 @@ export const CUSTOMER_CONTRACTS = {
     method: 'GET',
     path: '/api/v1/notifications/unread-count',
   }),
+  notificationsList: declareContract({ id: 'customer.notifications.list', ...verified, method: 'GET', path: '/api/v1/notifications' }),
+  notificationRead: declareContract({ id: 'customer.notifications.read', ...verified, method: 'POST', path: '/api/v1/notifications/{notificationId}/read' }),
+  notificationsReadAll: declareContract({ id: 'customer.notifications.readAll', ...verified, method: 'POST', path: '/api/v1/notifications/read-all' }),
+  notificationPreferencesGet: declareContract({ id: 'customer.notifications.preferences.get', ...verified, method: 'GET', path: '/api/v1/users/me/notification-preferences' }),
+  notificationPreferencesUpdate: declareContract({ id: 'customer.notifications.preferences.update', ...verified, method: 'PUT', path: '/api/v1/users/me/notification-preferences' }),
   profileGet: declareContract({
     id: 'customer.profile.get',
     ...verified,
@@ -59,6 +64,8 @@ export const CUSTOMER_CONTRACTS = {
     method: 'GET',
     path: '/api/v1/users/me/security',
   }),
+  verificationRequest: declareContract({ id: 'customer.emailVerification.request', ...verified, method: 'POST', path: '/api/v1/users/me/email-verification' }),
+  verificationConfirm: declareContract({ id: 'customer.emailVerification.confirm', ...verified, method: 'POST', path: '/api/v1/users/me/email-verification/confirm' }),
   passwordChange: declareContract({
     id: 'customer.password.change',
     ...verified,
