@@ -1,8 +1,13 @@
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { vi } from 'vitest';
 import { CustomerApi } from '../customer-api';
 import { PlanPage } from './plan-page';
+
+@Component({ template: '' })
+class ReportsStub {}
 
 describe('PlanPage editing', () => {
   it('offers revision-aware resizing only after a room is selected', async () => {
@@ -16,5 +21,22 @@ describe('PlanPage editing', () => {
     expect(fixture.nativeElement.textContent).not.toContain('Preview room resize');
     (fixture.nativeElement.querySelector('polygon') as SVGElement).dispatchEvent(new MouseEvent('click',{bubbles:true}));fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Preview room resize');
+  });
+
+  it('uses the exact confirmation to request a preliminary report', async () => {
+    const plan = {
+      planId:'pl1',projectId:'p1',revisionId:'r1',versionNumber:1,geometryHash:'g',landRevisionId:'l1',requirementsRevisionId:'q1',
+      geometry:{schemaVersion:'1',projectId:'p1',planId:'pl1',landRevisionId:'l1',requirementsRevisionId:'q1',coordinateSystem:{type:'Local',unit:'m',origin:{x:0,y:0},xDirection:'East',yDirection:'North'},floors:[]},
+      validation:{validationId:'v1',validatorVersion:'1',geometryHash:'g',geometryValid:true,requirementsMatch:true,regulatoryEvidenceStatus:'Unavailable',hasBlockingIssues:false,validatedAtUtc:'2026-11-28T00:00:00Z'},confirmation:null,createdAtUtc:'2026-11-28T00:00:00Z',changeSummary:null,notice:'Preliminary',
+    };
+    const confirmation={confirmationId:'c1',projectId:'p1',planId:'pl1',confirmedRevisionId:'r1',geometryHash:'g',validationId:'v1',confirmedAtUtc:'2026-11-29T00:00:00Z',warningAcknowledgement:false,publication:'Preliminary',notice:'Confirmed'};
+    const api={getPlan:()=>of(plan),listPlanVersions:()=>of([]),confirmPlan:vi.fn(()=>of(confirmation)),createReport:vi.fn(()=>of({reportId:'report1',projectId:'p1',status:'Queued',stateVersion:1,existing:false,notice:'Queued'}))};
+    TestBed.configureTestingModule({imports:[PlanPage],providers:[provideRouter([{path:'app/projects/:id/reports',component:ReportsStub}]),{provide:CustomerApi,useValue:api}]});
+    const fixture=TestBed.createComponent(PlanPage);fixture.componentRef.setInput('id','p1');fixture.componentRef.setInput('planId','pl1');fixture.detectChanges();await fixture.whenStable();fixture.detectChanges();
+    const click=(label:string)=>{const button=Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).find(item=>item.textContent?.includes(label));button?.click();fixture.detectChanges();};
+    click('Confirm this revision');await fixture.whenStable();fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Create preliminary PDF report');
+    click('Create preliminary PDF report');await fixture.whenStable();
+    expect(api.createReport).toHaveBeenCalledWith('p1',plan,'c1');
   });
 });
