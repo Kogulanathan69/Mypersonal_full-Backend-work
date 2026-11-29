@@ -49,7 +49,7 @@ import { CustomerApi, SurveyExtraction, SurveyReviewDecision } from '../customer
             </section>
             <section>
               <h2 class="text-xl text-text">Extracted measurements</h2>
-              @if (data.extraction.evidence.measurements.length === 0) { <p class="mt-5 text-sm text-muted">No measurements were extracted.</p> }
+              @if (data.extraction.evidence.measurements.length === 0) { <div class="mt-5 border-y border-border py-5"><p class="max-w-2xl text-sm text-muted">Processing completed, but no reliable measurements were extracted. Please review the original survey or enter the boundary manually.</p><a class="mt-3 inline-block text-sm" [routerLink]="['/app/projects',id(),'land']">Enter boundary manually</a></div> }
               @else {
                 <div class="mt-5 overflow-x-auto border-y border-border">
                   <table class="w-full text-left text-sm">

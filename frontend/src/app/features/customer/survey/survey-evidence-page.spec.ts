@@ -50,4 +50,15 @@ describe('SurveyEvidencePage', () => {
     expect(fixture.nativeElement.textContent).toContain('Page unavailable');
     expect(fixture.nativeElement.textContent).toContain('No source text returned');
   });
+
+  it('guides completed zero-evidence extraction to manual boundary entry', async () => {
+    TestBed.configureTestingModule({ imports: [SurveyEvidencePage], providers: [provideRouter([]), { provide: CustomerApi, useValue: {
+      getSurveyExtraction: () => of({ surveyId: 'survey-1', processingStatus: 'Completed', failureCode: null, notice: 'Processing completed.', extraction: { extractionId: 'e1', outcome: 'NO_EVIDENCE', method: 'OCR', createdAtUtc: '2026-11-29T00:00:00Z', evidence: { extraction_id: 'e1', file_id: 'f1', status: 'COMPLETED', completed_at_utc: '2026-11-29T00:00:01Z', measurements: [], lot_reference: null, reported_area: null, diagnostics: [] } } }),
+      getSurveyFile: () => of(new Blob(['survey'], { type: 'application/pdf' })),
+    } }] });
+    const fixture=TestBed.createComponent(SurveyEvidencePage);fixture.componentRef.setInput('id','project-1');fixture.componentRef.setInput('surveyId','survey-1');fixture.detectChanges();await fixture.whenStable();fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Processing completed, but no reliable measurements were extracted. Please review the original survey or enter the boundary manually.');
+    const link=Array.from(fixture.nativeElement.querySelectorAll('a') as NodeListOf<HTMLAnchorElement>).find(item=>item.textContent?.includes('Enter boundary manually'));
+    expect(link?.getAttribute('href')).toBe('/app/projects/project-1/land');
+  });
 });
