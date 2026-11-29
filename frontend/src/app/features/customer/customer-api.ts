@@ -137,10 +137,20 @@ const landEdgesSchema = z.object({
   edges: z.optional(z.nullable(z.array(landEdgeSchema))), roadFrontageEdges: z.optional(z.number()),
   unassignedEdges: z.optional(z.number()), reviewComplete: z.optional(z.boolean()), notice: z.optional(z.nullable(z.string())),
 });
+const countBoundsSchema = z.object({ minimum: z.number(), maximum: z.number() });
+export const requirementsCatalogueSchema = z.object({
+  version: z.string(), schemaVersion: z.string(), floorCountBounds: countBoundsSchema,
+  rooms: z.array(z.object({ roomType: z.string(), bounds: countBoundsSchema, required: z.boolean() })),
+  additionalSpaces: z.array(z.object({ option: z.string(), allowsOtherText: z.boolean(), otherTextMaximumLength: z.nullable(z.number()) })),
+  relationships: z.array(z.object({ kind: z.string(), directed: z.boolean(), allowsSelfReference: z.boolean() })),
+  designMethods: z.array(z.string()), designMethodPolicyAvailable: z.boolean(), designMethodRequired: z.boolean(),
+});
+const additionalSpaceSchema = z.object({ option: z.string(), otherText: z.nullable(z.string()) });
+const relationshipSchema = z.object({ kind: z.string(), sourceRoomType: z.string(), targetRoomType: z.string() });
 const requirementsSchema = z.object({
   revisionId: z.string(), projectId: z.string(), revisionNumber: z.number(), schemaVersion: z.string(), catalogueVersion: z.string(),
   floorCount: z.number(), groundFloorRooms: z.array(z.object({ count: z.number(), roomType: z.string() })),
-  additionalSpaces: z.array(z.unknown()), relationships: z.array(z.unknown()), designMethod: z.nullable(z.unknown()), createdAtUtc: z.string(),
+  additionalSpaces: z.array(additionalSpaceSchema), relationships: z.array(relationshipSchema), designMethod: z.nullable(z.string()), createdAtUtc: z.string(),
 });
 export const requirementsResponseSchema = z.nullable(requirementsSchema);
 const planPointSchema = z.object({ x: z.number(), y: z.number() });
@@ -194,7 +204,8 @@ export interface SurveyReviewDecision { readonly measurementIndex: number; reado
 export type LandGeometry = z.infer<typeof landSchema>;
 export type LandEdge = z.infer<typeof landEdgeSchema>;
 export type RequirementsSnapshot = z.infer<typeof requirementsSchema>;
-export interface SaveRequirementsInput { readonly expectedRevisionId: string | null; readonly catalogueVersion: string; readonly floorCount: number; readonly groundFloorRooms: readonly { count: number; roomType: string }[]; readonly additionalSpaces: readonly unknown[]; readonly relationships: readonly { kind: string; sourceRoomType: string; targetRoomType: string }[]; readonly designMethod: string | null; }
+export type RequirementsCatalogue = z.infer<typeof requirementsCatalogueSchema>;
+export interface SaveRequirementsInput { readonly expectedRevisionId: string | null; readonly catalogueVersion: string; readonly floorCount: number; readonly groundFloorRooms: readonly { count: number; roomType: string }[]; readonly additionalSpaces: readonly { option: string; otherText: string | null }[]; readonly relationships: readonly { kind: string; sourceRoomType: string; targetRoomType: string }[]; readonly designMethod: string | null; }
 export type GenerationJob = z.infer<typeof generationJobSchema>;
 export type LayoutCandidate = z.infer<typeof candidateSchema>;
 export type ProjectPlan = z.infer<typeof planSchema>;
@@ -438,6 +449,10 @@ export class CustomerApi {
 
   getRequirements(projectId: string): Observable<RequirementsSnapshot | null> {
     return this.api.get(`api/v1/projects/${encodeURIComponent(projectId)}/requirements`, requirementsResponseSchema, { contractId: CUSTOMER_CONTRACTS.requirementsGet.id });
+  }
+
+  getRequirementsCatalogue(projectId: string): Observable<RequirementsCatalogue> {
+    return this.api.get(`api/v1/projects/${encodeURIComponent(projectId)}/requirements/catalogue`, requirementsCatalogueSchema, { contractId: CUSTOMER_CONTRACTS.requirementsCatalogue.id });
   }
 
   saveRequirements(projectId: string, input: SaveRequirementsInput): Observable<RequirementsSnapshot> {

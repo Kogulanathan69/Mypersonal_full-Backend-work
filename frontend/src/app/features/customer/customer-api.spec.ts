@@ -3,7 +3,7 @@ import { firstValueFrom, of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import * as z from 'zod/mini';
 import { ApiClient } from '../../core/api/api-client';
-import { CustomerApi, landResponseSchema, requirementsResponseSchema, surveyExtractionSchema, surveyStatusSchema } from './customer-api';
+import { CustomerApi, landResponseSchema, requirementsCatalogueSchema, requirementsResponseSchema, surveyExtractionSchema, surveyStatusSchema } from './customer-api';
 
 describe('CustomerApi', () => {
   it('accepts queued and completed survey status responses with no failure code', () => {
@@ -54,6 +54,17 @@ describe('CustomerApi', () => {
   it('accepts documented 204 empty responses for land and requirements', () => {
     expect(z.safeParse(landResponseSchema, null).success).toBe(true);
     expect(z.safeParse(requirementsResponseSchema, null).success).toBe(true);
+  });
+
+  it('accepts the authoritative project requirements catalogue', () => {
+    const result = z.safeParse(requirementsCatalogueSchema, {
+      version: 'synthetic-fixture-v1', schemaVersion: '1', floorCountBounds: { minimum: 1, maximum: 3 },
+      rooms: [{ roomType: 'Bedroom', bounds: { minimum: 1, maximum: 6 }, required: true }],
+      additionalSpaces: [{ option: 'Garage', allowsOtherText: false, otherTextMaximumLength: null }],
+      relationships: [{ kind: 'AdjacentTo', directed: false, allowsSelfReference: false }],
+      designMethods: [], designMethodPolicyAvailable: false, designMethodRequired: false,
+    });
+    expect(result.success).toBe(true);
   });
 
   it('sends the server revision when updating a project', async () => {
@@ -194,6 +205,14 @@ describe('CustomerApi', () => {
     TestBed.configureTestingModule({ providers: [{ provide: ApiClient, useValue: api }] });
     await firstValueFrom(TestBed.inject(CustomerApi).saveRequirements('p1', { ...saved, expectedRevisionId: 'r1' }));
     expect(api.put).toHaveBeenCalledWith('api/v1/projects/p1/requirements', expect.objectContaining({ expectedRevisionId: 'r1' }), expect.anything(), expect.objectContaining({ contractId: 'customer.requirements.save' }));
+  });
+
+  it('discovers the owner-scoped requirements catalogue', async () => {
+    const catalogue = { version: 'cat1', schemaVersion: '1', floorCountBounds: { minimum: 1, maximum: 3 }, rooms: [], additionalSpaces: [], relationships: [], designMethods: [], designMethodPolicyAvailable: false, designMethodRequired: false };
+    const api = { get: vi.fn(() => of(catalogue)) };
+    TestBed.configureTestingModule({ providers: [{ provide: ApiClient, useValue: api }] });
+    await expect(firstValueFrom(TestBed.inject(CustomerApi).getRequirementsCatalogue('p1'))).resolves.toEqual(catalogue);
+    expect(api.get).toHaveBeenCalledWith('api/v1/projects/p1/requirements/catalogue', expect.anything(), expect.objectContaining({ contractId: 'customer.requirements.catalogue' }));
   });
 
   it('starts generation with exact prerequisite revisions and an idempotency key', async () => {
