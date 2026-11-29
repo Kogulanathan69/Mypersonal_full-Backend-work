@@ -3,13 +3,16 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { Button } from '../../shared/ui/button/button';
+import { AppError } from '../../core/api/app-error';
+import { ErrorState } from '../../shared/ui/states/error-state';
 import { ArchitectApi, ArchitectRequest } from './architect-api';
 
 @Component({
-  selector: 'bm-architect-request', imports: [RouterLink, Button], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'bm-architect-request', imports: [RouterLink, Button, ErrorState], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a routerLink="/architect/requests" class="text-sm">Back to requests</a>
-    @if (request(); as r) {
+    @if (error(); as failure) { <bm-error-state class="mt-8" [error]="failure" (retry)="load()" /> }
+    @else if (request(); as r) {
       <header class="mt-5 border-b border-border pb-6"><h1 class="text-3xl text-text">Professional review</h1><p class="mt-2 text-muted">Project {{r.projectId}} · {{r.requestStatus}}</p></header>
       <div class="mt-8 grid gap-10 lg:grid-cols-[2fr_1fr]">
         <section>
@@ -30,9 +33,9 @@ import { ArchitectApi, ArchitectRequest } from './architect-api';
 })
 export class ArchitectRequestPage {
   readonly requestId=input.required<string>(); private readonly api=inject(ArchitectApi); private readonly destroyRef=inject(DestroyRef);
-  protected readonly request=signal<ArchitectRequest|null>(null); protected readonly note=signal(''); protected readonly body=signal(''); protected readonly kind=signal<'FEEDBACK'|'REVISION_REQUEST'>('FEEDBACK'); protected readonly busy=signal(false); protected readonly message=signal('');
+  protected readonly request=signal<ArchitectRequest|null>(null); protected readonly error=signal<AppError|null>(null); protected readonly note=signal(''); protected readonly body=signal(''); protected readonly kind=signal<'FEEDBACK'|'REVISION_REQUEST'>('FEEDBACK'); protected readonly busy=signal(false); protected readonly message=signal('');
   constructor(){queueMicrotask(()=>this.load());}
-  private load(){this.api.request(this.requestId()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(v=>this.request.set(v));}
+  protected load(){this.error.set(null);this.api.request(this.requestId()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({next:value=>this.request.set(value),error:(error:AppError)=>this.error.set(error)});}
   protected respond(decision:'ACCEPTED'|'DECLINED'){this.busy.set(true);this.api.respond(this.requestId(),decision,this.note().trim()||null).pipe(finalize(()=>this.busy.set(false)),takeUntilDestroyed(this.destroyRef)).subscribe(v=>{this.request.set(v);this.message.set('Response recorded.');});}
   protected sendFeedback(){this.busy.set(true);this.api.feedback(this.requestId(),this.kind(),this.body().trim()).pipe(finalize(()=>this.busy.set(false)),takeUntilDestroyed(this.destroyRef)).subscribe(()=>{this.body.set('');this.message.set('Feedback sent to the customer.');});}
   protected complete(){this.busy.set(true);this.api.complete(this.requestId()).pipe(finalize(()=>this.busy.set(false)),takeUntilDestroyed(this.destroyRef)).subscribe(v=>{this.request.set(v);this.message.set('Review completed; consent-bound access has ended.');});}

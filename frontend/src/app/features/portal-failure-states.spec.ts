@@ -6,6 +6,8 @@ import { AdminApi } from './admin/admin-api';
 import { AdminPage } from './admin/admin-page';
 import { ArchitectApi } from './architect/architect-api';
 import { ArchitectDashboardPage } from './architect/dashboard-page';
+import { ArchitectRequestPage } from './architect/request-page';
+import { ArchitectRequestsPage } from './architect/requests-page';
 import { StaffApi } from './staff/staff-api';
 import { StaffPage } from './staff/staff-page';
 
@@ -19,6 +21,24 @@ describe('privileged portal load failures', () => {
     expect(fixture.nativeElement.textContent).toContain('Access denied');
     expect(fixture.nativeElement.textContent).toContain(denied.message);
     expect(fixture.nativeElement.textContent).not.toContain('Loading verified professional profile');
+  });
+
+  it('shows an error when the architect request queue cannot load', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: ArchitectApi, useValue: { requests: () => throwError(() => denied) } }] });
+    const fixture = TestBed.createComponent(ArchitectRequestsPage);
+    fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Access denied');
+    expect(fixture.nativeElement.textContent).toContain(denied.message);
+    expect(fixture.nativeElement.textContent).not.toContain('No active review requests.');
+  });
+
+  it('replaces a missing architect consent record with the safe API error', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: ArchitectApi, useValue: { request: () => throwError(() => denied) } }] });
+    const fixture = TestBed.createComponent(ArchitectRequestPage);
+    fixture.componentRef.setInput('requestId','request-1'); fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Access denied');
+    expect(fixture.nativeElement.textContent).toContain(denied.message);
+    expect(fixture.nativeElement.textContent).not.toContain('Loading consent record');
   });
 
   it('shows an error instead of a blank staff workspace', async () => {
