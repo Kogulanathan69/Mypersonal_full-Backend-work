@@ -34,6 +34,7 @@ All application branches require the authenticated session guard. Privileged rol
 - Public Playwright: 6/6 selected desktop/mobile journeys passed, including seven responsive widths, navigation, no overflow, reduced motion and absence of cinematic runtime.
 - Accessibility Playwright/axe: 10/10 public/auth checks passed at 360 px and 1280 px after correcting description-list semantics and warm-theme contrast.
 - Live customer Playwright: 2/2 sequential journeys passed against disposable local accounts/data: register, sign in, dashboard, create/update/search/lifecycle, profile/session revocation and PDF/JPEG/PNG survey intake.
+- Live planning Playwright: generation-to-PDF passed independently at desktop 1280×800 and mobile 360×780 using disposable projects, real alternatives, persisted selection, explicit warning acknowledgement, exact confirmation and authenticated PDF download.
 - Portable backend: startup marker `BUILDMIND_PORTABLE_BACKEND_READY`; 148 routes registered; API, readiness, Swagger and Mailpit returned HTTP 200. RAG remained intentionally unavailable without an approved corpus.
 
 Key evidence:
@@ -46,6 +47,8 @@ Key evidence:
 - `docs/application-completion/evidence/customer-project-live.png`
 - `docs/application-completion/evidence/customer-security-live.png`
 - `docs/application-completion/evidence/customer-survey-live.png`
+- `docs/application-completion/evidence/planning-report-live-desktop-1280.png`
+- `docs/application-completion/evidence/planning-report-live-mobile-360.png`
 
 ## Local startup
 

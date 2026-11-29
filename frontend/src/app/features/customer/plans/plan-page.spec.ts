@@ -34,7 +34,10 @@ describe('PlanPage editing', () => {
     TestBed.configureTestingModule({imports:[PlanPage],providers:[provideRouter([{path:'app/projects/:id/reports',component:ReportsStub}]),{provide:CustomerApi,useValue:api}]});
     const fixture=TestBed.createComponent(PlanPage);fixture.componentRef.setInput('id','p1');fixture.componentRef.setInput('planId','pl1');fixture.detectChanges();await fixture.whenStable();fixture.detectChanges();
     const click=(label:string)=>{const button=Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).find(item=>item.textContent?.includes(label));button?.click();fixture.detectChanges();};
+    expect(fixture.nativeElement.textContent).toContain('I understand that regulatory evidence is not verified');
+    (fixture.nativeElement.querySelector('input[type=checkbox]') as HTMLInputElement).click();fixture.detectChanges();
     click('Confirm this revision');await fixture.whenStable();fixture.detectChanges();
+    expect(api.confirmPlan).toHaveBeenCalledWith('p1',plan,true);
     expect(fixture.nativeElement.textContent).toContain('Create preliminary PDF report');
     click('Create preliminary PDF report');await fixture.whenStable();
     expect(api.createReport).toHaveBeenCalledWith('p1',plan,'c1');
