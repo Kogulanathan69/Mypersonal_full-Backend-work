@@ -180,6 +180,14 @@ describe('CustomerApi', () => {
     await expect(firstValueFrom(TestBed.inject(CustomerApi).getLand('p1'))).resolves.toEqual(land);
   });
 
+  it('creates the first land revision with customer-entered coordinates and no invented survey link', async () => {
+    const saved = { landRevisionId: 'l1', projectId: 'p1', revisionNumber: 1, exterior: [{ x: 0, y: 0 }, { x: 20, y: 0 }, { x: 20, y: 30 }, { x: 0, y: 30 }, { x: 0, y: 0 }], coordinateSystem: { type: 'Local', unit: 'm', origin: { x: 0, y: 0 }, xDirection: 'East', yDirection: 'North' }, areaM2: 600, edgeCount: 4, surveyId: null, createdAtUtc: '2026-11-29T00:00:00Z', geometryDigest: 'g1', provenance: 'Customer' };
+    const api = { put: vi.fn(() => of(saved)) };
+    TestBed.configureTestingModule({ providers: [{ provide: ApiClient, useValue: api }] });
+    await expect(firstValueFrom(TestBed.inject(CustomerApi).replaceLand('p1', saved.exterior.slice(0, -1), null))).resolves.toEqual(saved);
+    expect(api.put).toHaveBeenCalledWith('api/v1/projects/p1/land', { exterior: saved.exterior.slice(0, -1), expectedCurrentLandRevisionId: null }, expect.anything(), expect.objectContaining({ contractId: 'customer.land.replace' }));
+  });
+
   it('persists requirements against the current revision', async () => {
     const saved = { revisionId: 'r2', projectId: 'p1', revisionNumber: 2, schemaVersion: '1', catalogueVersion: 'cat1', floorCount: 1, groundFloorRooms: [{ count: 2, roomType: 'Bedroom' }], additionalSpaces: [], relationships: [], designMethod: null, createdAtUtc: '2026-11-28T00:00:00Z' };
     const api = { put: vi.fn(() => of(saved)) };

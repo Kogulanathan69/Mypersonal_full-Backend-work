@@ -2,18 +2,20 @@ import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 
 /**
  * Shared validators. Client checks are for fast feedback only; the backend validates again.
- * The password policy below is a PROPOSAL until the backend policy is confirmed.
+ * Mirrors the authoritative backend registration, reset and account-security policy.
  */
 export interface PasswordPolicy {
   readonly minLength: number;
+  readonly maxLength: number;
   readonly requireLetter: boolean;
   readonly requireDigit: boolean;
 }
 
 export const DEFAULT_PASSWORD_POLICY: PasswordPolicy = {
-  minLength: 8,
-  requireLetter: true,
-  requireDigit: true,
+  minLength: 15,
+  maxLength: 128,
+  requireLetter: false,
+  requireDigit: false,
 };
 
 export function passwordPolicy(policy: PasswordPolicy = DEFAULT_PASSWORD_POLICY): ValidatorFn {
@@ -22,6 +24,7 @@ export function passwordPolicy(policy: PasswordPolicy = DEFAULT_PASSWORD_POLICY)
     if (!value) return null; // `required` handles empty
     const failed: string[] = [];
     if (value.length < policy.minLength) failed.push(`at least ${policy.minLength} characters`);
+    if (value.length > policy.maxLength) failed.push(`no more than ${policy.maxLength} characters`);
     if (policy.requireLetter && !/[A-Za-z]/.test(value)) failed.push('a letter');
     if (policy.requireDigit && !/\d/.test(value)) failed.push('a number');
     return failed.length ? { passwordPolicy: { missing: failed } } : null;
@@ -57,8 +60,8 @@ export function fieldsMatch(field: string, matchField: string): ValidatorFn {
 export function passwordStrength(value: string): 0 | 1 | 2 | 3 | 4 {
   if (!value) return 0;
   let score = 0;
-  if (value.length >= 8) score++;
-  if (value.length >= 12) score++;
+  if (value.length >= 15) score++;
+  if (value.length >= 20) score++;
   if (/[a-z]/.test(value) && /[A-Z]/.test(value)) score++;
   if (/\d/.test(value) && /[^A-Za-z0-9]/.test(value)) score++;
   return Math.min(4, score) as 0 | 1 | 2 | 3 | 4;

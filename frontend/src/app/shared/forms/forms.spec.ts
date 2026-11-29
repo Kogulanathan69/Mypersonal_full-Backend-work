@@ -16,9 +16,12 @@ describe('validators', () => {
     const v = passwordPolicy();
     expect(v(new FormControl(''))).toBeNull();
     expect(v(new FormControl('abc'))).toEqual({
-      passwordPolicy: { missing: ['at least 8 characters', 'a number'] },
+      passwordPolicy: { missing: ['at least 15 characters'] },
     });
-    expect(v(new FormControl('abcdefg1'))).toBeNull();
+    expect(v(new FormControl('fifteen-characters'))).toBeNull();
+    expect(v(new FormControl('x'.repeat(129)))).toEqual({
+      passwordPolicy: { missing: ['no more than 128 characters'] },
+    });
   });
 
   it.each([
@@ -51,8 +54,8 @@ describe('validators', () => {
 
   it('passwordStrength grows with length and variety', () => {
     expect(passwordStrength('')).toBe(0);
-    expect(passwordStrength('abcdefgh')).toBe(1);
-    expect(passwordStrength('Abcdefghijk1!x')).toBe(4);
+    expect(passwordStrength('abcdefghijklmno')).toBe(1);
+    expect(passwordStrength('Abcdefghijk1!xxxxxxx')).toBe(4);
   });
 });
 

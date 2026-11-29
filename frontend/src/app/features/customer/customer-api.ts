@@ -415,6 +415,12 @@ export class CustomerApi {
     return this.api.get(`api/v1/projects/${encodeURIComponent(projectId)}/land`, landResponseSchema, { contractId: CUSTOMER_CONTRACTS.landGet.id });
   }
 
+  replaceLand(projectId: string, exterior: readonly { x: number; y: number }[], expectedCurrentLandRevisionId: string | null): Observable<LandGeometry> {
+    return this.api.put(`api/v1/projects/${encodeURIComponent(projectId)}/land`, {
+      exterior, expectedCurrentLandRevisionId,
+    }, landSchema, { contractId: CUSTOMER_CONTRACTS.landReplace.id });
+  }
+
   getLandEdges(projectId: string): Observable<readonly LandEdge[]> {
     return this.api.get(`api/v1/projects/${encodeURIComponent(projectId)}/land/edges`, landEdgesSchema, { contractId: CUSTOMER_CONTRACTS.landEdges.id })
       .pipe(map((result) => result.edges ?? []));

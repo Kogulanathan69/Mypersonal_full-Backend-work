@@ -16,6 +16,7 @@ describe('customer planning prerequisite states', () => {
     const fixture = TestBed.createComponent(LandPage);
     fixture.componentRef.setInput('id', 'project-1'); fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('No land interpretation yet');
+    expect(fixture.nativeElement.textContent).toContain('Create / enter boundary');
   });
 
   it('explains that a missing requirements revision cannot be fabricated', async () => {
