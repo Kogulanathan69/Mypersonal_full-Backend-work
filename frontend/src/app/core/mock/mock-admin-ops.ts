@@ -1,5 +1,5 @@
 import { paged, requireAdmin } from './mock-admin';
-import { MockHandler, ok, problem, registerMockHandlers } from './mock-backend';
+import { MockHandler, ok, problem, registerMockHandlers, registerMockReset } from './mock-backend';
 import { ALL_MODULES, MOCK_USERS } from './mock-auth';
 
 /** Demo admin operations: dashboard counts, change proposals, tasks and system policies. */
@@ -76,7 +76,7 @@ const proposal = (n: number, over: Partial<Proposal>): Proposal => ({
   ...over,
 });
 
-const proposals: Proposal[] = [
+const seedProposals = (): Proposal[] => [
   proposal(1, {}),
   // Approving this one finds the live record changed: STALE_PROPOSAL, nothing applied.
   proposal(2, { targetKey: 'ui.stale.demo', payloadJson: '{"enabled":true}' }),
@@ -87,6 +87,8 @@ const proposals: Proposal[] = [
     reviewNote: 'Looks right.',
   }),
 ];
+
+const proposals: Proposal[] = seedProposals();
 
 const task = (n: number, over: Partial<Task>): Task => ({
   taskId: `40000000-0000-4000-8000-00000000000${n}`,
@@ -103,11 +105,11 @@ const task = (n: number, over: Partial<Task>): Task => ({
   ...over,
 });
 
-const tasks: Task[] = [task(1, {}), task(2, { status: 'IN_PROGRESS', version: 2 })];
-const notes: Note[] = [
+const seedTasks = (): Task[] => [task(1, {}), task(2, { status: 'IN_PROGRESS', version: 2 })];
+const seedNotes = (): Note[] => [
   {
     noteId: '50000000-0000-4000-8000-000000000001',
-    taskId: tasks[1]!.taskId,
+    taskId: task(2, {}).taskId,
     authorId: STAFF_ID,
     kind: 'STATUS',
     body: 'Started the review.',
@@ -115,7 +117,11 @@ const notes: Note[] = [
   },
 ];
 
-const policies: Policy[] = [
+const notes: Note[] = seedNotes();
+
+const tasks: Task[] = seedTasks();
+
+const seedPolicies = (): Policy[] => [
   {
     key: 'support.contact',
     valueJson: '{"email":"support@example.invalid"}',
@@ -125,6 +131,8 @@ const policies: Policy[] = [
   },
   { key: 'review.cadence', valueJson: '"weekly"', version: 3, updatedBy: null, updatedAtUtc: NOW },
 ];
+
+const policies: Policy[] = seedPolicies();
 
 /** Allowed task moves (develop `TaskStatuses.CanMove`). */
 const MOVES: Record<string, string[]> = {
@@ -318,3 +326,11 @@ export const adminOpsHandler: MockHandler = ({ path, method, body, query, token 
 };
 
 registerMockHandlers(adminOpsHandler);
+
+registerMockReset(() => {
+  proposals.splice(0, proposals.length, ...seedProposals());
+  tasks.splice(0, tasks.length, ...seedTasks());
+  notes.splice(0, notes.length, ...seedNotes());
+  policies.splice(0, policies.length, ...seedPolicies());
+  counter = 0;
+});

@@ -9,12 +9,15 @@ import { AuthTokenStore } from '../auth/auth-token.store';
 import { BUILD_ENV } from '../config/build-env.token';
 import { RuntimeConfigService } from '../config/runtime-config.service';
 import { buildApiInterceptors } from '../http';
+import { resetMockState } from './mock-backend';
 import { DEMO_PASSWORD } from './mock-auth';
 
 type Obj = Record<string, unknown>;
 
 /** The demo reference data must follow the contract rules the 4b pages rely on. */
 describe('mock admin reference data (demo)', () => {
+  beforeEach(() => resetMockState());
+
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [

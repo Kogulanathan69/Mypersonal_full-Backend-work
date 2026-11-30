@@ -1,4 +1,11 @@
-import { MockHandler, noContent, ok, problem, registerMockHandlers } from './mock-backend';
+import {
+  MockHandler,
+  noContent,
+  ok,
+  problem,
+  registerMockHandlers,
+  registerMockReset,
+} from './mock-backend';
 
 /** Demo accounts, one per landing area plus one with a temporary password. All demo data. */
 export interface MockUser {
@@ -29,7 +36,7 @@ export const ALL_MODULES = [
   'SYSTEM_POLICIES',
 ];
 
-export const MOCK_USERS: MockUser[] = [
+export const seedUsers = (): MockUser[] => [
   {
     id: '00000000-0000-4000-8000-000000000001',
     email: 'customer@demo.test',
@@ -91,6 +98,8 @@ export const MOCK_USERS: MockUser[] = [
     createdAtUtc: '2026-11-01T09:00:00Z',
   },
 ];
+
+export const MOCK_USERS: MockUser[] = seedUsers();
 
 const sessions = new Map<string, string>();
 
@@ -200,3 +209,9 @@ export const authHandler: MockHandler = ({ path, method, body, token }) => {
 };
 
 registerMockHandlers(authHandler);
+
+registerMockReset(() => {
+  MOCK_USERS.splice(0, MOCK_USERS.length, ...seedUsers());
+  sessions.clear();
+  counter = 0;
+});

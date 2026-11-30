@@ -9,6 +9,7 @@ import { AuthTokenStore } from '../auth/auth-token.store';
 import { BUILD_ENV } from '../config/build-env.token';
 import { RuntimeConfigService } from '../config/runtime-config.service';
 import { buildApiInterceptors } from '../http';
+import { resetMockState } from './mock-backend';
 import { DEMO_PASSWORD } from './mock-auth';
 
 interface Item extends Record<string, unknown> {
@@ -26,6 +27,8 @@ interface Page {
 
 /** The demo operations API must follow the same rules (versions, codes) the real pages rely on. */
 describe('mock admin operations (demo data)', () => {
+  beforeEach(() => resetMockState());
+
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [

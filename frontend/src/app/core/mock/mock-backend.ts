@@ -39,6 +39,21 @@ export function registerMockHandlers(...more: MockHandler[]): void {
   handlers.push(...more);
 }
 
+const resetters: (() => void)[] = [];
+
+/** Each mock module registers how to rebuild its state from its seed. */
+export function registerMockReset(reset: () => void): void {
+  resetters.push(reset);
+}
+
+/**
+ * Rebuilds the state of every loaded mock module from its immutable seed. Specs call this in
+ * `beforeEach` so no test sees roles, proposals, tasks or sessions that an earlier test changed.
+ */
+export function resetMockState(): void {
+  for (const reset of resetters) reset();
+}
+
 /** A real server returns a copy; sharing the stored objects would let screens mutate the demo data. */
 const copy = <T>(value: T): T => (value === undefined ? value : structuredClone(value));
 

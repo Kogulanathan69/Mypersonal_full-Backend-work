@@ -1,4 +1,11 @@
-import { MockHandler, MockReply, ok, problem, registerMockHandlers } from './mock-backend';
+import {
+  MockHandler,
+  MockReply,
+  ok,
+  problem,
+  registerMockHandlers,
+  registerMockReset,
+} from './mock-backend';
 import { ALL_MODULES, MOCK_USERS, MockUser, endSessions, mockUserFor } from './mock-auth';
 
 /** Demo admin API: accounts, staff, audit and monitoring. Proposals, tasks and policies are in mock-admin-ops. */
@@ -228,3 +235,7 @@ export const adminHandler: MockHandler = ({ path, method, body, query, token }) 
 };
 
 registerMockHandlers(adminHandler);
+
+registerMockReset(() => {
+  created = 0;
+});

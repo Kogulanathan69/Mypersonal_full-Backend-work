@@ -9,6 +9,7 @@ import { AuthTokenStore } from '../auth/auth-token.store';
 import { BUILD_ENV } from '../config/build-env.token';
 import { RuntimeConfigService } from '../config/runtime-config.service';
 import { buildApiInterceptors } from '../http';
+import { resetMockState } from './mock-backend';
 import { DEMO_PASSWORD } from './mock-auth';
 
 interface Page {
@@ -18,6 +19,8 @@ interface Page {
 
 /** The demo admin API must follow the contract rules the real pages rely on. */
 describe('mock admin API (demo data)', () => {
+  beforeEach(() => resetMockState());
+
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [

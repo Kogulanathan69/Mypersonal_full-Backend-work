@@ -10,10 +10,13 @@ import { buildApiInterceptors } from '../http';
 import { IS_API_REQUEST } from '../api/http-context';
 import { AccessService } from '../auth/access.service';
 import { AuthTokenStore } from '../auth/auth-token.store';
+import { resetMockState } from './mock-backend';
 import { DEMO_PASSWORD } from './mock-auth';
 
 /** The mock build must behave like the verified contract, so the golden-rule journeys can run on it. */
 describe('mock backend (demo data)', () => {
+  beforeEach(() => resetMockState());
+
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [

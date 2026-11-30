@@ -1,6 +1,6 @@
 import { addProposal } from './mock-admin-ops';
 import { requireAdmin } from './mock-admin';
-import { MockHandler, ok, problem, registerMockHandlers } from './mock-backend';
+import { MockHandler, ok, problem, registerMockHandlers, registerMockReset } from './mock-backend';
 import { MOCK_USERS } from './mock-auth';
 
 /** Demo admin reference data: requirement catalogue, architect directory, regulation review and entitlements. */
@@ -23,7 +23,7 @@ interface Catalogue {
   retiredAtUtc: string | null;
 }
 
-const catalogues: { view: Catalogue; document: Record<string, unknown> }[] = [
+const seedCatalogues = (): { view: Catalogue; document: Record<string, unknown> }[] => [
   {
     view: {
       version: 'cat-2026.1',
@@ -62,6 +62,8 @@ const catalogues: { view: Catalogue; document: Record<string, unknown> }[] = [
   },
 ];
 
+const catalogues: { view: Catalogue; document: Record<string, unknown> }[] = seedCatalogues();
+
 // ---- architects
 interface Architect {
   recipientId: string;
@@ -75,7 +77,7 @@ interface Architect {
   rowVersion: number;
 }
 
-const architects: Architect[] = [
+const seedArchitects = (): Architect[] => [
   {
     recipientId: '60000000-0000-4000-8000-000000000001',
     userId: '00000000-0000-4000-8000-000000000004',
@@ -88,6 +90,8 @@ const architects: Architect[] = [
     rowVersion: 1,
   },
 ];
+
+const architects: Architect[] = seedArchitects();
 
 // ---- regulations
 interface Candidate {
@@ -196,7 +200,7 @@ const candidate = (n: number, jobId: string, over: Partial<Candidate>): Candidat
 });
 
 const JOB1 = '80000000-0000-4000-8000-000000000001';
-const jobs: Job[] = [
+const seedJobs = (): Job[] => [
   {
     id: JOB1,
     externalJobId: 'ext-demo-1',
@@ -211,7 +215,9 @@ const jobs: Job[] = [
     createdAtUtc: NOW,
   },
 ];
-const candidates: Candidate[] = [
+
+const jobs: Job[] = seedJobs();
+const seedCandidates = (): Candidate[] => [
   candidate(1, JOB1, {}),
   candidate(2, JOB1, {
     ruleType: 'MAX_BUILDING_HEIGHT',
@@ -232,6 +238,8 @@ const candidates: Candidate[] = [
     sourceExcerpt: 'A rear setback of 2.0 m is required.',
   }),
 ];
+
+const candidates: Candidate[] = seedCandidates();
 
 const summaryOf = (jobId: string) => {
   const list = candidates.filter((c) => c.jobId === jobId);
@@ -555,3 +563,11 @@ export const adminReferenceHandler: MockHandler = ({ path, method, body, query, 
 };
 
 registerMockHandlers(adminReferenceHandler);
+
+registerMockReset(() => {
+  catalogues.splice(0, catalogues.length, ...seedCatalogues());
+  architects.splice(0, architects.length, ...seedArchitects());
+  jobs.splice(0, jobs.length, ...seedJobs());
+  candidates.splice(0, candidates.length, ...seedCandidates());
+  seq = 0;
+});
