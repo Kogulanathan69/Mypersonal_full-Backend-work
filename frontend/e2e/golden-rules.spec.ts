@@ -119,9 +119,7 @@ test('a customer who opens /admin or /staff is sent to /forbidden', async ({ pag
   }
 });
 
-test('staff cannot open the admin area', async ({
-  page,
-}) => {
+test('staff cannot open the admin area', async ({ page }) => {
   await openSignIn(page);
   await signIn(page, 'staff@demo.test');
   await expect(page).toHaveURL(/\/staff$/);

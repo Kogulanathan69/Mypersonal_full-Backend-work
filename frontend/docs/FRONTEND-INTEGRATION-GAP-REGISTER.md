@@ -13,7 +13,7 @@
 | 9 | Final privacy policy and terms text | /privacy, /terms | Legal / Captain | Marked "Draft — pending legal review" |
 | 10 | Brand font confirmation | All | Design owner | Poppins provisional |
 | 11 | GSAP Standard licence acceptance | Home Page | Captain | Recorded in THREEJS-ASSET-AND-LICENSE-REGISTER.md |
-| 12 | Requirement catalogue `GET /projects/{id}/requirements/catalogue` (develop) | Requirements flow | Backend | Not on develop yet; backend port planned. UI shows a not-available state, nothing invented |
+| 12 | Requirement catalogue `GET /projects/{id}/requirements/catalogue` (develop) | Requirements flow | Backend | **OPEN.** Not on develop, and the backend pull request that would add it was withdrawn, so no date is planned. The UI shows a not-available state and invents nothing; the design method card and requirements save depend on this read |
 | 13 | Customer-readable architect consent policy version (develop) | Architect request creation | Backend | Missing; creation stays blocked, nothing guessed |
 | 14 | Mock build keeps demo accounts and passwords in memory only | `npm run start:mock` / mock e2e | Frontend | By design: a full page reload resets demo state and ends the session. The mock backend is excluded from the production build by an angular.json fileReplacement; dist is checked for `DemoPassword` and `demo.test` |
 | 15 | Regulation candidate correction `PATCH /admin/regulations/rule-candidates/{id}` and the admin regulatory-constraints list `GET /admin/regulatory-constraints` | Regulations review | Frontend | Contract exists on develop but is outside slice 4b: candidates can be verified, rejected or proposed, not edited in the UI |
