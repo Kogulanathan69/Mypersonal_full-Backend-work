@@ -406,3 +406,42 @@ test('has no automatically detectable WCAG A/AA violations: verify email with a 
   ).toBeVisible();
   expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
 });
+
+test('has no automatically detectable WCAG A/AA violations: register step 2 with an email code (slice 7 gaps, mock build)', async ({
+  page,
+}) => {
+  await page.goto('/auth/register');
+  test.skip((await page.getByText('Demo data').count()) === 0, 'Needs the mock build.');
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
+  await page.getByLabel('Email').fill('unverified@demo.test');
+  await page.locator('bm-password-input input').first().fill('DemoPassword-12345');
+  await page.locator('bm-password-input input').nth(1).fill('DemoPassword-12345');
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByRole('heading', { name: 'Account created' })).toBeVisible();
+  await expect(page.getByLabel('Verification code')).toBeVisible();
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
+  await page.getByLabel('Verification code').fill('000000');
+  await page.getByRole('button', { name: 'Verify email' }).click();
+  await expect(page.getByText('That code did not work')).toBeVisible();
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
+  await page.getByLabel('Verification code').fill('123456');
+  await page.getByRole('button', { name: 'Verify email' }).click();
+  await expect(page.getByText('Email verified').first()).toBeVisible();
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
+});
+
+test('has no automatically detectable WCAG A/AA violations: reports page and the plans link on a 402 (slice 7 gaps, mock build, customer)', async ({
+  page,
+}) => {
+  await signInAsCustomer(page);
+  await openCustomerPath(page, `${DEMO_PROJECT}/reports`);
+  await expect(page.getByRole('heading', { name: 'Project reports' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Download PDF' })).toBeEnabled();
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
+  await page.getByRole('button', { name: 'Download PDF' }).click();
+  await expect(page.getByText('A plan with report credits is needed')).toBeVisible();
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
+  await page.getByRole('link', { name: 'See plans and credits' }).click();
+  await expect(page.getByRole('heading', { name: 'Plans and report credits' })).toBeVisible();
+});

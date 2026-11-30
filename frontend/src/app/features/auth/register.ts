@@ -19,6 +19,7 @@ import { FormField } from '../../shared/ui/form-field/form-field';
 import { BmInput } from '../../shared/ui/form-field/input.directive';
 import { PasswordInput } from '../../shared/ui/password-input/password-input';
 import { authAlert } from './auth-messages';
+import { EmailCodeStep } from './email-code-step';
 
 /**
  * C03 — Customer registration. Owner: F. Only customers can self-register; admin, staff and
@@ -35,15 +36,34 @@ import { authAlert } from './auth-messages';
     FormField,
     BmInput,
     PasswordInput,
+    EmailCodeStep,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (done()) {
       <h1 class="text-2xl text-text">Account created</h1>
       <p class="mt-2 text-sm text-muted">
-        Your BuildMind account is ready. Sign in with
-        <span class="text-text">{{ form.controls.email.value }}</span> to continue.
+        Your BuildMind account is ready. Step 2: confirm your email with the code we send to
+        <span class="text-text">{{ form.controls.email.value }}</span>, then sign in.
       </p>
+      @if (emailVerified()) {
+        <bm-form-alert
+          class="mt-5"
+          tone="success"
+          heading="Email verified"
+          message="Thank you. You can now sign in."
+        />
+      } @else {
+        <bm-email-code-step
+          [email]="form.controls.email.value.trim()"
+          [password]="form.controls.password.value"
+          (verified)="emailVerified.set(true)"
+        />
+        <p class="mt-4 text-center text-sm text-muted">
+          If no code arrives, email verification may not be needed right now. You can still try to
+          sign in.
+        </p>
+      }
       <a bmButton class="mt-6" [block]="true" routerLink="/auth/sign-in">Sign in</a>
     } @else {
       <h1 class="text-2xl text-text">Create your account</h1>
@@ -135,6 +155,7 @@ export class Register {
   );
   protected readonly submit$ = createSubmitState();
   protected readonly done = signal(false);
+  protected readonly emailVerified = signal(false);
   protected readonly alert = computed(() => {
     const e = this.submit$.error();
     return e ? authAlert(e, 'register') : null;

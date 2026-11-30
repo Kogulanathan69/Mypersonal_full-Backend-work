@@ -255,6 +255,27 @@ const handler: MockHandler = ({ path, method, body }) => {
   )
     return transition(rest, body);
   if (rest === 'feasibility' && method === 'POST') return feasibility(body);
+  if (rest === 'reports' && method === 'GET')
+    return ok({
+      reports: [
+        {
+          reportId: '00000000-0000-4000-8000-000000096001',
+          status: 'Ready',
+          planId: SAMPLE.planId,
+          planRevisionId: SAMPLE.revisionId,
+          confirmationId: '00000000-0000-4000-8000-000000096002',
+          requestedAtUtc: '2026-11-25T09:00:00Z',
+          completedAtUtc: '2026-11-25T09:00:05Z',
+          failureCode: null,
+        },
+      ],
+    });
+  if (/^reports\/[^/]+\/download$/.test(rest) && method === 'GET') {
+    // The demo gate: a plan with no credits cannot download, as on develop (402 ENTITLEMENT_REQUIRED).
+    if (!entitlement.unlimited && !entitlement.remainingReportCredits)
+      return problem(402, 'ENTITLEMENT_REQUIRED');
+    return ok(new Blob(['%PDF-1.4 demo report'], { type: 'application/pdf' }));
+  }
   if (rest === 'surveys' && method === 'GET') return ok({ items: surveys });
   if (rest === 'surveys' && method === 'POST') return upload(body);
   return null;
