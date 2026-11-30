@@ -70,6 +70,9 @@ import { authAlert } from './auth-messages';
     <p class="mt-6 text-center text-sm text-muted">
       New to BuildMind? <a routerLink="/auth/register">Create an account</a>
     </p>
+    <p class="mt-2 text-center text-sm text-muted">
+      Need to verify your email? <a routerLink="/auth/verify-code">Verify with a code</a>
+    </p>
   `,
 })
 export class SignIn {

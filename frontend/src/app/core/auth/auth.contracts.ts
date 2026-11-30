@@ -4,6 +4,8 @@ const EVIDENCE =
   'Captain docker-verified buildmind-api.d.ts at backend HEAD 25309cd82417fb1e821a09f4e9fbc6084dfc0b2f';
 const DEVELOP_EVIDENCE =
   'BuildMind-Platform develop cd99aef: AccountSecurityEndpointModule.cs, AccessProfile.cs';
+const OTP_EVIDENCE =
+  'BuildMind-Platform develop cd99aef: EmailOtpEndpointModule.cs, EmailOtpService.cs, EmailOtpCodec.cs';
 const VERIFIED = { owner: 'F' as const, status: 'VERIFIED' as const, evidence: EVIDENCE };
 const VERIFICATION_NOTE =
   'Backend exposes authenticated code-based /users/me/email-verification operations; this pre-login token flow is not contract-compatible.';
@@ -84,5 +86,29 @@ export const AUTH_CONTRACTS = {
     method: 'POST',
     path: '/api/v1/users/me/password',
     evidence: DEVELOP_EVIDENCE,
+  }),
+  emailOtpSend: declareContract({
+    id: 'auth.emailOtp.send',
+    owner: 'F',
+    status: 'VERIFIED',
+    method: 'POST',
+    path: '/api/v1/auth/send-otp',
+    evidence: OTP_EVIDENCE,
+  }),
+  emailOtpResend: declareContract({
+    id: 'auth.emailOtp.resend',
+    owner: 'F',
+    status: 'VERIFIED',
+    method: 'POST',
+    path: '/api/v1/auth/resend-otp',
+    evidence: OTP_EVIDENCE,
+  }),
+  emailOtpVerify: declareContract({
+    id: 'auth.emailOtp.verify',
+    owner: 'F',
+    status: 'VERIFIED',
+    method: 'POST',
+    path: '/api/v1/auth/verify-otp',
+    evidence: OTP_EVIDENCE,
   }),
 } as const;

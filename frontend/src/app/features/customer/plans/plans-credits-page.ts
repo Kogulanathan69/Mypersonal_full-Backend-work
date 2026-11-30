@@ -1,0 +1,284 @@
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { forkJoin } from 'rxjs';
+import { AppError } from '../../../core/api/app-error';
+import { Button } from '../../../shared/ui/button/button';
+import { FormAlert } from '../../../shared/ui/form-alert/form-alert';
+import { ErrorState } from '../../../shared/ui/states/error-state';
+import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
+import { CustomerApi, Entitlement, SubscriptionPlan } from '../customer-api';
+
+export const FREE_PLAN = 'FREE';
+export const PAYMENT_REFERENCE_MIN = 8;
+export const PAYMENT_REFERENCE_MAX = 128;
+
+const CHECKOUT_MESSAGES: Readonly<Record<string, { heading: string; message: string }>> = {
+  PAYMENT_PROVIDER_NOT_CONFIGURED: {
+    heading: 'Payments are not available yet',
+    message:
+      'No payment provider is connected, so nothing was charged and your plan has not changed.',
+  },
+  PAYMENT_REFERENCE_INVALID: {
+    heading: 'Check the payment reference',
+    message: `The test payment reference must be ${PAYMENT_REFERENCE_MIN} to ${PAYMENT_REFERENCE_MAX} characters.`,
+  },
+  SUBSCRIPTION_PLAN_INVALID: {
+    heading: 'That plan cannot be bought',
+    message: 'Choose one of the plans listed here.',
+  },
+  CONFLICT: {
+    heading: 'This payment reference was already used',
+    message: 'Use a different test reference, or check your current plan above.',
+  },
+};
+
+/** The reference the server will accept: trimmed, 8 to 128 characters. */
+export const referenceProblem = (value: string): string | null => {
+  const length = value.trim().length;
+  return length >= PAYMENT_REFERENCE_MIN && length <= PAYMENT_REFERENCE_MAX
+    ? null
+    : `Enter ${PAYMENT_REFERENCE_MIN} to ${PAYMENT_REFERENCE_MAX} characters.`;
+};
+
+/**
+ * Plans, the current entitlement and checkout. Checkout is a test-mode activation: the server only
+ * accepts it when a sandbox payment provider is configured, takes no real payment from this page, and
+ * says "not available" otherwise.
+ */
+@Component({
+  selector: 'bm-plans-credits-page',
+  imports: [DatePipe, DecimalPipe, FormsModule, Button, FormAlert, ErrorState, Skeleton],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <header class="border-b border-border pb-6">
+      <h1 class="text-3xl text-text">Plans and report credits</h1>
+      <p class="mt-2 max-w-3xl text-muted">
+        Report credits are used to download preliminary planning PDFs. This is a preliminary
+        planning service, not an approved building drawing.
+      </p>
+    </header>
+    @if (loading()) {
+      <div class="mt-8"><bm-skeleton height="16rem" /></div>
+    } @else if (error(); as failure) {
+      <div class="mt-8"><bm-error-state [error]="failure" (retry)="load()" /></div>
+    } @else if (entitlement(); as current) {
+      <section class="mt-8" aria-labelledby="current-heading">
+        <h2 id="current-heading" class="text-xl text-text">Your plan</h2>
+        <dl class="mt-4 grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <dt class="text-muted">Plan</dt>
+            <dd class="mt-1 text-text">{{ planName(current.planCode) }}</dd>
+          </div>
+          <div>
+            <dt class="text-muted">Status</dt>
+            <dd class="mt-1 text-text">{{ current.status }}</dd>
+          </div>
+          <div>
+            <dt class="text-muted">Report credits</dt>
+            <dd class="mt-1 text-text tabular-nums">
+              {{ current.unlimited ? 'Unlimited' : (current.remainingReportCredits ?? 0) }}
+            </dd>
+          </div>
+          <div>
+            <dt class="text-muted">Valid until</dt>
+            <dd class="mt-1 text-text">
+              {{
+                current.expiresAtUtc ? (current.expiresAtUtc | date: 'mediumDate') : 'No end date'
+              }}
+            </dd>
+          </div>
+        </dl>
+        <p class="mt-3 text-sm text-muted">
+          {{
+            current.enforcingReportDownloadGate
+              ? 'Downloading a report needs an active plan with credits.'
+              : 'Report downloads are not limited by plan at the moment.'
+          }}
+        </p>
+      </section>
+
+      <section class="mt-10" aria-labelledby="plans-heading">
+        <h2 id="plans-heading" class="text-xl text-text">Available plans</h2>
+        <p class="mt-2 text-sm text-muted">
+          Checkout is in test mode. No real payment is taken here, and it only works where the
+          server has a test payment provider connected.
+        </p>
+        @if (done(); as message) {
+          <bm-form-alert class="mt-5" tone="success" [message]="message" />
+        }
+        @if (failure(); as problem) {
+          <bm-form-alert
+            class="mt-5"
+            tone="error"
+            [heading]="problem.heading"
+            [message]="problem.message"
+          />
+        }
+        <ul class="mt-6 grid gap-6 lg:grid-cols-3">
+          @for (plan of plans(); track plan.code) {
+            <li class="flex flex-col border-t border-border pt-5">
+              <h3 class="text-lg text-text">{{ plan.name }}</h3>
+              <p class="mt-1 text-2xl text-text tabular-nums">
+                {{ plan.priceLkr === 0 ? 'Free' : plan.currency + ' ' + (plan.priceLkr | number) }}
+              </p>
+              <p class="mt-2 flex-1 text-sm text-muted">{{ plan.description }}</p>
+              @if (plan.code === current.planCode) {
+                <p class="mt-4 text-sm text-text">Your current plan</p>
+              } @else if (plan.code === freePlan) {
+                <p class="mt-4 text-sm text-muted">Included with every account</p>
+              } @else {
+                @if (choosing() === plan.code) {
+                  <label class="mt-4 block text-sm text-muted" [attr.for]="'ref-' + plan.code">
+                    Test payment reference
+                  </label>
+                  <input
+                    class="mt-1 h-11 w-full rounded-md border border-border bg-surface px-3 text-text"
+                    [id]="'ref-' + plan.code"
+                    type="text"
+                    maxlength="128"
+                    autocomplete="off"
+                    [attr.aria-invalid]="touched() && !!problemOf() ? 'true' : null"
+                    [attr.aria-describedby]="'ref-help-' + plan.code"
+                    [ngModel]="reference()"
+                    (ngModelChange)="reference.set($event); touched.set(true)"
+                  />
+                  <p
+                    [id]="'ref-help-' + plan.code"
+                    class="mt-1 text-xs"
+                    [class.text-danger]="touched() && !!problemOf()"
+                    [class.text-muted]="!(touched() && !!problemOf())"
+                  >
+                    {{
+                      touched() && problemOf()
+                        ? problemOf()
+                        : 'Any 8 to 128 character reference for this test. Nothing is charged.'
+                    }}
+                  </p>
+                  <div class="mt-3 flex flex-wrap gap-3">
+                    <button
+                      bmButton
+                      size="sm"
+                      type="button"
+                      [disabled]="!!problemOf()"
+                      [loading]="paying()"
+                      (click)="pay(plan)"
+                    >
+                      Activate in test mode
+                    </button>
+                    <button
+                      bmButton
+                      size="sm"
+                      variant="ghost"
+                      type="button"
+                      [disabled]="paying()"
+                      (click)="cancel()"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                } @else {
+                  <button
+                    class="mt-4"
+                    bmButton
+                    variant="secondary"
+                    type="button"
+                    (click)="choose(plan)"
+                  >
+                    Choose {{ plan.name }}
+                  </button>
+                }
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  `,
+})
+export class PlansCreditsPage {
+  private readonly api = inject(CustomerApi);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly freePlan = FREE_PLAN;
+  protected readonly plans = signal<readonly SubscriptionPlan[]>([]);
+  protected readonly entitlement = signal<Entitlement | null>(null);
+  protected readonly loading = signal(true);
+  protected readonly error = signal<AppError | null>(null);
+  protected readonly choosing = signal<string | null>(null);
+  protected readonly reference = signal('');
+  protected readonly touched = signal(false);
+  protected readonly paying = signal(false);
+  protected readonly failure = signal<{ heading: string; message: string } | null>(null);
+  protected readonly done = signal<string | null>(null);
+
+  constructor() {
+    queueMicrotask(() => this.load());
+  }
+
+  protected load(): void {
+    this.loading.set(true);
+    this.error.set(null);
+    forkJoin({ plans: this.api.listSubscriptionPlans(), entitlement: this.api.getEntitlement() })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ plans, entitlement }) => {
+          this.plans.set(plans);
+          this.entitlement.set(entitlement);
+          this.loading.set(false);
+        },
+        error: (error: AppError) => {
+          this.error.set(error);
+          this.loading.set(false);
+        },
+      });
+  }
+
+  protected planName(code: string): string {
+    return this.plans().find((p) => p.code === code)?.name ?? code;
+  }
+
+  protected problemOf(): string | null {
+    return referenceProblem(this.reference());
+  }
+
+  protected choose(plan: SubscriptionPlan): void {
+    this.choosing.set(plan.code);
+    this.reference.set('');
+    this.touched.set(false);
+    this.failure.set(null);
+    this.done.set(null);
+  }
+
+  protected cancel(): void {
+    this.choosing.set(null);
+    this.failure.set(null);
+  }
+
+  protected pay(plan: SubscriptionPlan): void {
+    if (this.problemOf() || this.paying()) return;
+    this.paying.set(true);
+    this.failure.set(null);
+    this.api
+      .checkout(plan.code, this.reference().trim())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (entitlement) => {
+          this.entitlement.set(entitlement);
+          this.choosing.set(null);
+          this.paying.set(false);
+          this.done.set(`${plan.name} is active (test mode).`);
+        },
+        error: (error: AppError) => {
+          this.paying.set(false);
+          this.failure.set(
+            (error.code && CHECKOUT_MESSAGES[error.code]) || {
+              heading: 'Checkout did not complete',
+              message: error.message,
+            },
+          );
+        },
+      });
+  }
+}

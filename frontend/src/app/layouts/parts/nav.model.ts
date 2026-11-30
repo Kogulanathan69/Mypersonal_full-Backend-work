@@ -33,6 +33,7 @@ export const CUSTOMER_PRIMARY_ACTION: NavItem = {
 
 export const CUSTOMER_ACCOUNT_NAV: readonly NavItem[] = [
   { label: 'Profile', link: '/app/profile', icon: 'user' },
+  { label: 'Plans and credits', link: '/app/plans', icon: 'layers' },
   { label: 'Notifications', link: '/app/notifications', icon: 'bell' },
 ];
 

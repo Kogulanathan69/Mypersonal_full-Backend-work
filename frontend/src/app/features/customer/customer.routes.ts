@@ -46,6 +46,11 @@ export const CUSTOMER_ROUTES: Routes = [
   { path: 'projects/:id/review', title: 'Architect review', loadComponent: () => import('./review/review-page').then((m) => m.ReviewPage) },
   { path: 'projects/:id/regulations', title: 'Regulation evidence', loadComponent: () => import('./regulations/regulations-page').then((m) => m.RegulationsPage) },
   {
+    path: 'plans',
+    title: 'Plans and report credits',
+    loadComponent: () => import('./plans/plans-credits-page').then((m) => m.PlansCreditsPage),
+  },
+  {
     path: 'profile',
     title: 'Profile and security',
     loadComponent: () => import('./profile/profile-page').then((m) => m.ProfilePage),

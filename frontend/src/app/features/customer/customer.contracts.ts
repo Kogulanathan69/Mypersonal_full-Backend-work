@@ -149,6 +149,48 @@ export const CUSTOMER_CONTRACTS = {
   requirementsSave: declareContract({ id: 'customer.requirements.save', ...verified, method: 'PUT', path: '/api/v1/projects/{id}/requirements' }),
   generationCreate: declareContract({ id: 'customer.generation.create', ...verified, method: 'POST', path: '/api/v1/projects/{projectId}/generation-jobs' }),
   generationGet: declareContract({ id: 'customer.generation.get', ...verified, method: 'GET', path: '/api/v1/projects/{projectId}/generation-jobs/{jobId}' }),
+  subscriptionPlans: declareContract({
+    id: 'customer.subscriptions.plans',
+    ...developVerified,
+    method: 'GET',
+    path: '/api/v1/subscriptions/plans',
+  }),
+  entitlementGet: declareContract({
+    id: 'customer.entitlement.get',
+    ...developVerified,
+    method: 'GET',
+    path: '/api/v1/users/me/entitlement',
+  }),
+  checkout: declareContract({
+    id: 'customer.subscriptions.checkout',
+    ...developVerified,
+    method: 'POST',
+    path: '/api/v1/subscriptions/checkout',
+  }),
+  feasibilityAssess: declareContract({
+    id: 'customer.feasibility.assess',
+    ...developVerified,
+    method: 'POST',
+    path: '/api/v1/projects/{projectId}/feasibility',
+  }),
+  projectArchive: declareContract({
+    id: 'customer.projects.archive',
+    ...developVerified,
+    method: 'POST',
+    path: '/api/v1/projects/{projectId}/archive',
+  }),
+  projectRestore: declareContract({
+    id: 'customer.projects.restore',
+    ...developVerified,
+    method: 'POST',
+    path: '/api/v1/projects/{projectId}/restore',
+  }),
+  projectTransfer: declareContract({
+    id: 'customer.projects.transfer',
+    ...developVerified,
+    method: 'POST',
+    path: '/api/v1/projects/{projectId}/transfer-ownership',
+  }),
   designMethodSave: declareContract({
     id: 'customer.requirements.design-method.save',
     ...developVerified,

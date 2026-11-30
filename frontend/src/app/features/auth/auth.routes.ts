@@ -28,6 +28,11 @@ export const AUTH_ROUTES: Routes = [
     loadComponent: () => import('./verify-email').then((m) => m.VerifyEmail),
   },
   {
+    path: 'verify-code',
+    title: 'Verify your email',
+    loadComponent: () => import('./verify-code').then((m) => m.VerifyCode),
+  },
+  {
     path: 'forgot-password',
     title: 'Reset password',
     loadComponent: () => import('./forgot-password').then((m) => m.ForgotPassword),

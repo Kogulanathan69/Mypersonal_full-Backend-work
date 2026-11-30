@@ -3,6 +3,7 @@ import { Observable, map } from 'rxjs';
 import * as z from 'zod/mini';
 import { ApiClient } from '../../core/api/api-client';
 import { CUSTOMER_CONTRACTS } from './customer.contracts';
+import { withKnownType } from './survey/survey-formats';
 
 const projectSchema = z.object({
   id: z.string(),
@@ -178,6 +179,25 @@ const planSchema = z.object({
   validation:z.object({validationId:z.string(),validatorVersion:z.string(),geometryHash:z.string(),geometryValid:z.boolean(),requirementsMatch:z.boolean(),regulatoryEvidenceStatus:z.string(),hasBlockingIssues:z.boolean(),validatedAtUtc:z.string()}),
   confirmation:z.nullable(confirmationSchema),createdAtUtc:z.string(),changeSummary:z.nullable(z.string()),notice:z.string(),
 });
+export const subscriptionPlanSchema = z.object({
+  code: z.string(), name: z.string(), currency: z.string(), priceLkr: z.number(),
+  reportCredits: z.nullable(z.number()), durationDays: z.nullable(z.number()), description: z.string(),
+});
+const subscriptionPlansSchema = z.object({ plans: z.array(subscriptionPlanSchema) });
+export const entitlementSchema = z.object({
+  entitlementId: z.nullable(z.string()), userId: z.string(), planCode: z.string(), status: z.string(),
+  remainingReportCredits: z.nullable(z.number()), unlimited: z.boolean(),
+  validFromUtc: z.nullable(z.string()), expiresAtUtc: z.nullable(z.string()),
+  paymentReference: z.nullable(z.string()), enforcingReportDownloadGate: z.boolean(),
+});
+export const feasibilitySchema = z.object({
+  schemaVersion: z.string(), projectId: z.string(), landRevisionId: z.string(), requirementsRevisionId: z.string(),
+  status: z.string(), landAreaM2: z.nullable(z.number()), buildableAreaM2: z.nullable(z.number()),
+  requiredAreaM2: z.nullable(z.number()), regulatoryEvidenceStatus: z.string(),
+  ruleSetVersion: z.nullable(z.string()), feasibilityPolicyVersion: z.string(),
+  diagnostics: z.array(z.object({ code: z.string(), severity: z.string(), message: z.string() })),
+  persisted: z.boolean(), notice: z.string(),
+});
 export const comparisonSchema = z.object({
   schemaVersion: z.string(), jobId: z.string(), projectId: z.string(),
   landRevisionId: z.string(), requirementsRevisionId: z.string(),
@@ -219,6 +239,9 @@ export interface SaveRequirementsInput { readonly expectedRevisionId: string | n
 export type GenerationJob = z.infer<typeof generationJobSchema>;
 export type LayoutCandidate = z.infer<typeof candidateSchema>;
 export type ProjectPlan = z.infer<typeof planSchema>;
+export type SubscriptionPlan = z.infer<typeof subscriptionPlanSchema>;
+export type Entitlement = z.infer<typeof entitlementSchema>;
+export type Feasibility = z.infer<typeof feasibilitySchema>;
 export type AlternativeComparison = z.infer<typeof comparisonSchema>;
 export type PlanGeometry = z.infer<typeof planGeometrySchema>;
 export type SelectedPlan = z.infer<typeof selectedPlanSchema>;
@@ -399,7 +422,8 @@ export class CustomerApi {
 
   uploadSurvey(projectId: string, file: File): Observable<SurveyUpload> {
     const body = new FormData();
-    body.append('file', file, file.name);
+    const upload = withKnownType(file);
+    body.append('file', upload, upload.name);
     return this.api.post(
       `api/v1/projects/${encodeURIComponent(projectId)}/surveys`, body, surveyUploadSchema,
       { contractId: CUSTOMER_CONTRACTS.surveyUpload.id, timeoutMs: 30_000 },
@@ -478,6 +502,35 @@ export class CustomerApi {
 
   getGeneration(projectId: string, jobId: string): Observable<GenerationJob> {
     return this.api.get(`api/v1/projects/${encodeURIComponent(projectId)}/generation-jobs/${encodeURIComponent(jobId)}`, generationJobSchema, { contractId: CUSTOMER_CONTRACTS.generationGet.id });
+  }
+
+  listSubscriptionPlans(): Observable<readonly SubscriptionPlan[]> {
+    return this.api.get('api/v1/subscriptions/plans', subscriptionPlansSchema, { contractId: CUSTOMER_CONTRACTS.subscriptionPlans.id }).pipe(map((r) => r.plans));
+  }
+
+  getEntitlement(): Observable<Entitlement> {
+    return this.api.get('api/v1/users/me/entitlement', entitlementSchema, { contractId: CUSTOMER_CONTRACTS.entitlementGet.id });
+  }
+
+  checkout(planCode: string, paymentReference: string): Observable<Entitlement> {
+    return this.api.post('api/v1/subscriptions/checkout', { planCode, paymentReference }, entitlementSchema, { contractId: CUSTOMER_CONTRACTS.checkout.id });
+  }
+
+  assessFeasibility(projectId: string, expected: { readonly landRevisionId: string; readonly requirementsRevisionId: string } | null): Observable<Feasibility> {
+    const body = expected ? { expectedLandRevisionId: expected.landRevisionId, expectedRequirementsRevisionId: expected.requirementsRevisionId } : {};
+    return this.api.post(`api/v1/projects/${encodeURIComponent(projectId)}/feasibility`, body, feasibilitySchema, { contractId: CUSTOMER_CONTRACTS.feasibilityAssess.id });
+  }
+
+  archiveProject(projectId: string, revision: number): Observable<ProjectSummary> {
+    return this.api.post(`api/v1/projects/${encodeURIComponent(projectId)}/archive`, { revision }, projectSchema, { contractId: CUSTOMER_CONTRACTS.projectArchive.id });
+  }
+
+  restoreProject(projectId: string, revision: number): Observable<ProjectSummary> {
+    return this.api.post(`api/v1/projects/${encodeURIComponent(projectId)}/restore`, { revision }, projectSchema, { contractId: CUSTOMER_CONTRACTS.projectRestore.id });
+  }
+
+  transferProject(projectId: string, newOwnerId: string, revision: number): Observable<ProjectSummary> {
+    return this.api.post(`api/v1/projects/${encodeURIComponent(projectId)}/transfer-ownership`, { newOwnerId, revision }, projectSchema, { contractId: CUSTOMER_CONTRACTS.projectTransfer.id });
   }
 
   saveDesignMethod(projectId: string, input: { readonly expectedRevisionId: string; readonly catalogueVersion: string; readonly designMethod: string | null }): Observable<RequirementsSnapshot> {

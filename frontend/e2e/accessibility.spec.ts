@@ -344,3 +344,65 @@ test('has no automatically detectable WCAG A/AA violations: design method, compa
   await page.getByRole('button', { name: 'Check and open in the editor' }).click();
   await expect(page.getByRole('heading', { name: 'Planning layout workspace' })).toBeVisible();
 });
+
+test('has no automatically detectable WCAG A/AA violations: plans and credits, project actions, area feasibility, survey (customer extras, mock build)', async ({
+  page,
+}) => {
+  await signInAsCustomer(page);
+
+  await openCustomerPath(page, '/app/plans');
+  await expect(page.getByRole('heading', { name: 'Plans and report credits' })).toBeVisible();
+  await page.getByRole('button', { name: 'Choose Pro Monthly Unlimited' }).click();
+  await expect(page.getByLabel('Test payment reference')).toBeVisible();
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
+  await page.getByLabel('Test payment reference').fill('test-ref-0001');
+  await page.getByRole('button', { name: 'Activate in test mode' }).click();
+  await expect(page.getByText('Pro Monthly Unlimited is active (test mode).')).toBeVisible();
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
+
+  await openCustomerPath(page, DEMO_PROJECT);
+  await expect(page.getByRole('heading', { name: 'Project actions' })).toBeVisible();
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
+  await page.getByRole('button', { name: 'Archive project' }).click();
+  await expect(page.getByRole('alertdialog').or(page.getByRole('dialog'))).toBeVisible();
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
+  await page.getByRole('button', { name: 'Archive', exact: true }).click();
+  await expect(page.getByText('Project archived.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Restore project' })).toBeVisible();
+
+  await openCustomerPath(page, `${DEMO_PROJECT}/generation`);
+  await page.getByRole('button', { name: 'Check area feasibility' }).click();
+  await expect(page.getByText('Looks large enough')).toBeVisible();
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
+
+  await openCustomerPath(page, `${DEMO_PROJECT}/survey`);
+  await expect(page.getByText(/TIFF or WebP/).first()).toBeVisible();
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
+});
+
+test('has no automatically detectable WCAG A/AA violations: verify email with a code (customer extras, mock build)', async ({
+  page,
+}) => {
+  await page.goto('/auth/sign-in');
+  test.skip((await page.getByText('Demo data').count()) === 0, 'Needs the mock build.');
+  await page.getByRole('link', { name: 'Verify with a code' }).click();
+  await expect(page.getByRole('heading', { name: 'Verify your email' })).toBeVisible();
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
+  await page.getByLabel('Email').fill('unverified@demo.test');
+  await page.locator('bm-password-input input').fill('DemoPassword-12345');
+  await page.getByRole('button', { name: 'Send code' }).click();
+  await expect(page.getByLabel('Verification code')).toBeVisible();
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
+  await page.getByLabel('Verification code').fill('000000');
+  await page.getByRole('button', { name: 'Verify email' }).click();
+  await expect(page.getByText('That code did not work')).toBeVisible();
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
+  await page.getByLabel('Verification code').fill('123456');
+  await page.getByRole('button', { name: 'Verify email' }).click();
+  await expect(
+    page
+      .getByRole('heading', { name: 'Email verified' })
+      .or(page.getByText('Email verified').first()),
+  ).toBeVisible();
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
+});

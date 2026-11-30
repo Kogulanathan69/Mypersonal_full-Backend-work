@@ -278,6 +278,19 @@ function manualPlan(body: unknown): MockReply {
   return selected(replaceMockPlan(geometry as never, 'Manual 2D draft floor plan'));
 }
 
+/** The revisions the demo project is on now, so other demo endpoints can check what a request expected. */
+export function currentMockRevisions(): {
+  landRevisionId: string;
+  requirementsRevisionId: string;
+  designMethod: string | null;
+} {
+  return {
+    landRevisionId: LAND.landRevisionId,
+    requirementsRevisionId: requirements.revisionId,
+    designMethod: requirements.designMethod,
+  };
+}
+
 const handler: MockHandler = ({ path, method, body }) => {
   const m = /^projects\/([^/]+)\/(.*)$/.exec(path);
   if (!m || m[1] !== PROJECT) return null;
