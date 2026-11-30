@@ -171,12 +171,22 @@ const candidateSchema = z.object({
 const generationJobSchema = z.object({
   jobId: z.string(), projectId: z.string(), status: z.string(), outcome: z.string(), reasonCode: z.nullable(z.unknown()), algorithmVersion: z.string(), evidenceMode: z.string(), evidencePackId: z.nullable(z.unknown()), seed: z.number(), landRevisionId: z.string(), requirementsRevisionId: z.string(), createdAtUtc: z.string(), completedAtUtc: z.string(), diagnostics: z.array(z.object({ code: z.string(), severity: z.string(), message: z.string() })), notice: z.string(), candidates: z.array(candidateSchema),
 });
-const selectedPlanSchema = z.object({ planId: z.string(), projectId: z.string(), revisionId: z.string(), versionNumber: z.number(), geometryHash: z.string(), landRevisionId: z.string(), requirementsRevisionId: z.string(), validation: z.object({ validationId: z.string(), validatorVersion: z.string(), geometryHash: z.string(), geometryValid: z.boolean(), requirementsMatch: z.boolean(), regulatoryEvidenceStatus: z.string(), hasBlockingIssues: z.boolean(), validatedAtUtc: z.string() }), createdAtUtc: z.string(), changeSummary: z.string(), notice: z.string() });
+export const selectedPlanSchema = z.object({ planId: z.string(), projectId: z.string(), revisionId: z.string(), versionNumber: z.number(), geometryHash: z.string(), landRevisionId: z.string(), requirementsRevisionId: z.string(), validation: z.object({ validationId: z.string(), validatorVersion: z.string(), geometryHash: z.string(), geometryValid: z.boolean(), requirementsMatch: z.boolean(), regulatoryEvidenceStatus: z.string(), hasBlockingIssues: z.boolean(), validatedAtUtc: z.string() }), createdAtUtc: z.string(), changeSummary: z.string(), notice: z.string() });
 const confirmationSchema=z.object({confirmationId:z.string(),projectId:z.string(),planId:z.string(),confirmedRevisionId:z.string(),geometryHash:z.string(),validationId:z.string(),confirmedAtUtc:z.string(),warningAcknowledgement:z.boolean(),publication:z.string(),notice:z.string()});
 const planSchema = z.object({
   planId:z.string(),projectId:z.string(),revisionId:z.string(),versionNumber:z.number(),geometryHash:z.string(),landRevisionId:z.string(),requirementsRevisionId:z.string(),geometry:planGeometrySchema,
   validation:z.object({validationId:z.string(),validatorVersion:z.string(),geometryHash:z.string(),geometryValid:z.boolean(),requirementsMatch:z.boolean(),regulatoryEvidenceStatus:z.string(),hasBlockingIssues:z.boolean(),validatedAtUtc:z.string()}),
   confirmation:z.nullable(confirmationSchema),createdAtUtc:z.string(),changeSummary:z.nullable(z.string()),notice:z.string(),
+});
+export const comparisonSchema = z.object({
+  schemaVersion: z.string(), jobId: z.string(), projectId: z.string(),
+  landRevisionId: z.string(), requirementsRevisionId: z.string(),
+  alternatives: z.array(z.object({
+    alternativeId: z.string(), supportedAreaM2: z.number(), totalFloorAreaM2: z.number(),
+    roomCount: z.number(), wallCount: z.number(), openingCount: z.number(),
+    roomBreakdown: z.array(z.object({ roomType: z.string(), count: z.number(), totalAreaM2: z.number() })),
+  })),
+  notice: z.string(),
 });
 export const editCandidateSchema=z.object({baseRevisionId:z.string(),candidateGeometry:planGeometrySchema,candidateId:z.string(),createdAtUtc:z.string(),diagnostics:z.array(z.unknown()),expiresAtUtc:z.string(),geometryHash:z.string(),planId:z.string(),projectId:z.string(),validation:z.object({geometryHash:z.string(),geometryValid:z.boolean(),hasBlockingIssues:z.boolean(),regulatoryEvidenceStatus:z.string(),requirementsMatch:z.boolean(),validatedAtUtc:z.string(),validationId:z.string(),validatorVersion:z.string()})});
 const candidateResultSchema=z.object({candidateId:z.string(),planId:z.string(),projectId:z.string(),status:z.string(),revision:z.nullable(z.unknown())});
@@ -209,6 +219,9 @@ export interface SaveRequirementsInput { readonly expectedRevisionId: string | n
 export type GenerationJob = z.infer<typeof generationJobSchema>;
 export type LayoutCandidate = z.infer<typeof candidateSchema>;
 export type ProjectPlan = z.infer<typeof planSchema>;
+export type AlternativeComparison = z.infer<typeof comparisonSchema>;
+export type PlanGeometry = z.infer<typeof planGeometrySchema>;
+export type SelectedPlan = z.infer<typeof selectedPlanSchema>;
 export type EditCandidate=z.infer<typeof editCandidateSchema>;
 export type PlanRevision=z.infer<typeof revisionSchema>;
 export type ProjectReport=z.infer<typeof reportsSchema>['reports'][number];
@@ -465,6 +478,18 @@ export class CustomerApi {
 
   getGeneration(projectId: string, jobId: string): Observable<GenerationJob> {
     return this.api.get(`api/v1/projects/${encodeURIComponent(projectId)}/generation-jobs/${encodeURIComponent(jobId)}`, generationJobSchema, { contractId: CUSTOMER_CONTRACTS.generationGet.id });
+  }
+
+  saveDesignMethod(projectId: string, input: { readonly expectedRevisionId: string; readonly catalogueVersion: string; readonly designMethod: string | null }): Observable<RequirementsSnapshot> {
+    return this.api.put(`api/v1/projects/${encodeURIComponent(projectId)}/design-method`, input, requirementsSchema, { contractId: CUSTOMER_CONTRACTS.designMethodSave.id });
+  }
+
+  compareAlternatives(projectId: string, jobId: string): Observable<AlternativeComparison> {
+    return this.api.get(`api/v1/projects/${encodeURIComponent(projectId)}/generation-jobs/${encodeURIComponent(jobId)}/compare`, comparisonSchema, { contractId: CUSTOMER_CONTRACTS.generationCompare.id });
+  }
+
+  createManualPlan(projectId: string, geometry: PlanGeometry, changeSummary: string | null): Observable<SelectedPlan> {
+    return this.api.post(`api/v1/projects/${encodeURIComponent(projectId)}/plans/manual`, { geometry, changeSummary }, selectedPlanSchema, { contractId: CUSTOMER_CONTRACTS.planCreateManual.id });
   }
 
   selectLayout(projectId: string, jobId: string, candidateId: string) {

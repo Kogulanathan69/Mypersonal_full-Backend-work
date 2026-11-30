@@ -40,6 +40,7 @@ export const CUSTOMER_ROUTES: Routes = [
   { path: 'projects/:id/land', title: 'Land interpretation', loadComponent: () => import('./land/land-page').then((m) => m.LandPage) },
   { path: 'projects/:id/requirements', title: 'Home requirements', loadComponent: () => import('./requirements/requirements-page').then((m) => m.RequirementsPage) },
   { path: 'projects/:id/generation', title: 'Generate layouts', loadComponent: () => import('./generation/generation-page').then((m) => m.GenerationPage) },
+  { path: 'projects/:id/manual-plan', title: 'Draw your own layout', loadComponent: () => import('./plans/manual-plan-page').then((m) => m.ManualPlanPage) },
   { path: 'projects/:id/plans/:planId', title: 'Planning layout', loadComponent: () => import('./plans/plan-page').then((m) => m.PlanPage) },
   { path: 'projects/:id/reports', title: 'Project reports', loadComponent: () => import('./reports/reports-page').then((m) => m.ReportsPage) },
   { path: 'projects/:id/review', title: 'Architect review', loadComponent: () => import('./review/review-page').then((m) => m.ReviewPage) },

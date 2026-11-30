@@ -9,12 +9,13 @@ import { FormAlert } from '../../../shared/ui/form-alert/form-alert';
 import { ErrorState } from '../../../shared/ui/states/error-state';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { CustomerApi, RequirementsCatalogue, RequirementsSnapshot } from '../customer-api';
+import { DesignMethodCard } from './design-method-card';
 
 interface RoomDraft { count: number; roomType: string; minimum: number; maximum: number; required: boolean }
 interface SpaceDraft { option: string; selected: boolean; otherText: string; allowsOtherText: boolean; maximumLength: number | null }
 
 @Component({
- selector:'bm-requirements-page',imports:[FormsModule,RouterLink,Button,FormAlert,ErrorState,Skeleton],changeDetection:ChangeDetectionStrategy.OnPush,
+ selector:'bm-requirements-page',imports:[FormsModule,RouterLink,Button,FormAlert,ErrorState,Skeleton,DesignMethodCard],changeDetection:ChangeDetectionStrategy.OnPush,
  template:`
  <a [routerLink]="['/app/projects',id()]" class="text-sm">Back to project</a>
  <header class="mt-5 border-b border-border pb-6"><p class="text-sm font-medium uppercase tracking-wider text-accent">Household brief</p><h1 class="mt-2 text-3xl text-text">Home requirements</h1><p class="mt-2 max-w-3xl text-muted">Create or revise the room programme using the project’s authoritative catalogue. BuildMind validates every value again on the server.</p></header>
@@ -26,7 +27,7 @@ interface SpaceDraft { option: string; selected: boolean; otherText: string; all
  <label class="mt-5 flex max-w-md items-center justify-between gap-5 border-y border-border py-4"><span class="text-text">Number of floors</span><input class="h-11 w-24 rounded-md border border-border bg-surface px-3 text-right text-text" type="number" [min]="policy.floorCountBounds.minimum" [max]="policy.floorCountBounds.maximum" [ngModel]="floorCount()" (ngModelChange)="setFloors($event)"/></label>
  <h2 class="mt-9 text-xl text-text">Ground-floor rooms</h2><div class="mt-4 divide-y divide-border border-y border-border">@for(room of rooms();track room.roomType;let i=$index){<label class="flex items-center justify-between gap-5 py-4"><span class="text-text">{{room.roomType}} @if(room.required){<small class="text-muted">Required</small>}</span><span class="flex items-center gap-3 text-xs text-muted">{{room.minimum}}–{{room.maximum}}<input class="h-11 w-24 rounded-md border border-border bg-surface px-3 text-right text-text" type="number" [min]="room.minimum" [max]="room.maximum" [ngModel]="room.count" (ngModelChange)="setCount(i,$event)"/></span></label>}</div>
  @if(spaces().length){<h2 class="mt-9 text-xl text-text">Additional spaces</h2><div class="mt-4 divide-y divide-border border-y border-border">@for(space of spaces();track space.option;let i=$index){<div class="py-4"><label class="flex items-center gap-3 text-text"><input type="checkbox" [ngModel]="space.selected" (ngModelChange)="toggleSpace(i,$event)"/>{{space.option}}</label>@if(space.selected&&space.allowsOtherText){<label class="mt-3 block text-sm text-muted">Details<input class="mt-1 h-11 w-full rounded-md border border-border bg-surface px-3 text-text" [maxlength]="space.maximumLength??256" [ngModel]="space.otherText" (ngModelChange)="setSpaceText(i,$event)"/></label>}</div>}</div>}
- @if(policy.designMethodPolicyAvailable&&policy.designMethods.length){<label class="mt-9 block max-w-md text-sm text-muted">Design method @if(policy.designMethodRequired){<span>Required</span>}<select class="mt-2 h-11 w-full rounded-md border border-border bg-surface px-3 text-text" [ngModel]="designMethod()" (ngModelChange)="designMethod.set($event||null)"><option value="">Select a method</option>@for(method of policy.designMethods;track method){<option [value]="method">{{method}}</option>}</select></label>}
+ <bm-design-method-card [projectId]="id()" [catalogue]="policy" [snapshot]="snapshot()" [value]="designMethod()" (valueChange)="designMethod.set($event)" (saved)="snapshot.set($event)" (reload)="load()"/>
  </fieldset>
  @if(validationError();as message){<bm-form-alert class="mt-5" tone="error" heading="Review requirements" [message]="message"/>}@if(saveError();as message){<bm-form-alert class="mt-5" tone="error" heading="Requirements not saved" [message]="message"/>}@if(saved()){<bm-form-alert class="mt-5" tone="success" message="Requirements saved as a new server revision."/>}
  <div class="mt-6 flex flex-wrap gap-3"><button bmButton type="button" [disabled]="catalogueChanged()" [loading]="saving()" (click)="save(false)">Save requirements</button><button bmButton variant="secondary" type="button" [disabled]="catalogueChanged()" [loading]="saving()" (click)="save(true)">Save and generate layouts</button></div>

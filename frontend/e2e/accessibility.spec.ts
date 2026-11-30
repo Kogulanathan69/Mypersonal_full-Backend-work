@@ -300,3 +300,47 @@ test('has no automatically detectable WCAG A/AA violations: plan editor with eve
   await page.getByRole('button', { name: 'Reject' }).first().click();
   await expect(page.getByRole('heading', { name: 'Edit the plan' })).toBeVisible();
 });
+
+const DEMO_PROJECT = '/app/projects/00000000-0000-4000-8000-000000000001';
+
+async function signInAsCustomer(page: Page): Promise<void> {
+  await page.goto('/auth/sign-in');
+  test.skip((await page.getByText('Demo data').count()) === 0, 'Needs the mock build.');
+  await page.getByLabel('Email').fill('customer@demo.test');
+  await page.locator('bm-password-input input').fill('DemoPassword-12345');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/app/);
+}
+
+async function openCustomerPath(page: Page, path: string): Promise<void> {
+  await page.evaluate((p) => {
+    history.pushState({}, '', p);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, path);
+}
+
+test('has no automatically detectable WCAG A/AA violations: design method, comparison and manual plan (mock build, customer)', async ({
+  page,
+}) => {
+  await signInAsCustomer(page);
+
+  await openCustomerPath(page, `${DEMO_PROJECT}/requirements`);
+  await expect(page.getByRole('group', { name: /How should the layout be made/ })).toBeVisible();
+  await expect(page.getByRole('radio', { name: /AI-assisted layouts/ })).toBeVisible();
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
+
+  await openCustomerPath(page, `${DEMO_PROJECT}/generation`);
+  await page.getByRole('button', { name: 'Generate layout alternatives' }).click();
+  await expect(page.getByRole('heading', { name: 'Compare side by side' })).toBeVisible();
+  await page.getByRole('button', { name: 'Compare alternatives' }).click();
+  await expect(page.getByRole('list', { name: 'Alternatives side by side' })).toBeVisible();
+  await expect(page.getByText('Total floor area').first()).toBeVisible();
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
+
+  await openCustomerPath(page, `${DEMO_PROJECT}/manual-plan`);
+  await expect(page.getByRole('heading', { name: 'Draw your own layout' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Draft of your layout' })).toBeVisible();
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
+  await page.getByRole('button', { name: 'Check and open in the editor' }).click();
+  await expect(page.getByRole('heading', { name: 'Planning layout workspace' })).toBeVisible();
+});

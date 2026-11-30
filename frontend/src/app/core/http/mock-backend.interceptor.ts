@@ -23,6 +23,7 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
       import('../mock/mock-admin-reference'),
       import('../mock/mock-staff'),
       import('../mock/mock-customer-plan'),
+      import('../mock/mock-customer-planning'),
     ]),
   ).pipe(switchMap(([backend]) => backend.handleMock(req, tokens.accessToken()) ?? next(req)));
 };

@@ -4,6 +4,10 @@ const EVIDENCE =
   'Captain docker-verified buildmind-api.d.ts and ProjectResponse.cs at backend HEAD 25309cd82417fb1e821a09f4e9fbc6084dfc0b2f';
 const verified = { owner: 'A' as const, status: 'VERIFIED' as const, evidence: EVIDENCE };
 
+const DEVELOP_EVIDENCE =
+  'BuildMind-Platform develop cd99aef: V3RouteCompletionEndpointModule.cs, RequirementsSectionsEndpointModule.cs';
+const developVerified = { owner: 'A' as const, status: 'VERIFIED' as const, evidence: DEVELOP_EVIDENCE };
+
 export const CUSTOMER_CONTRACTS = {
   projectsList: declareContract({
     id: 'customer.projects.list',
@@ -145,6 +149,24 @@ export const CUSTOMER_CONTRACTS = {
   requirementsSave: declareContract({ id: 'customer.requirements.save', ...verified, method: 'PUT', path: '/api/v1/projects/{id}/requirements' }),
   generationCreate: declareContract({ id: 'customer.generation.create', ...verified, method: 'POST', path: '/api/v1/projects/{projectId}/generation-jobs' }),
   generationGet: declareContract({ id: 'customer.generation.get', ...verified, method: 'GET', path: '/api/v1/projects/{projectId}/generation-jobs/{jobId}' }),
+  designMethodSave: declareContract({
+    id: 'customer.requirements.design-method.save',
+    ...developVerified,
+    method: 'PUT',
+    path: '/api/v1/projects/{id}/design-method',
+  }),
+  generationCompare: declareContract({
+    id: 'customer.generation.compare',
+    ...developVerified,
+    method: 'GET',
+    path: '/api/v1/projects/{projectId}/generation-jobs/{jobId}/compare',
+  }),
+  planCreateManual: declareContract({
+    id: 'customer.plans.manual.create',
+    ...developVerified,
+    method: 'POST',
+    path: '/api/v1/projects/{projectId}/plans/manual',
+  }),
   generationSelect: declareContract({ id: 'customer.generation.select', ...verified, method: 'POST', path: '/api/v1/projects/{projectId}/generation-jobs/{jobId}/select' }),
   planGet: declareContract({ id: 'customer.plans.get', ...verified, method: 'GET', path: '/api/v1/projects/{projectId}/plans/{planId}' }),
   editCandidateCreate: declareContract({ id:'customer.plans.candidates.create',...verified,method:'POST',path:'/api/v1/projects/{projectId}/plans/{planId}/candidates' }),

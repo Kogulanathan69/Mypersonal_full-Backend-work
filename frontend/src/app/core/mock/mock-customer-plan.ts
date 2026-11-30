@@ -61,6 +61,28 @@ registerMockReset(reset);
 
 const next = (): string => uid(50000 + ++serial);
 
+/**
+ * Replaces the demo plan with another geometry as a brand new plan at version 1. Used when the demo
+ * customer selects a generated alternative or creates a manual plan.
+ */
+export function replaceMockPlan(geometry: Plan['geometry'], changeSummary: string): Plan {
+  const revisionId = next();
+  const createdAtUtc = new Date().toISOString();
+  plan = {
+    ...plan,
+    revisionId,
+    versionNumber: 1,
+    geometry: { ...structuredClone(geometry), planId: plan.planId, projectId: plan.projectId },
+    geometryHash: `demo-${revisionId}`,
+    confirmation: null,
+    changeSummary,
+    createdAtUtc,
+  };
+  revisions = [{ revisionId, versionNumber: 1, changeSummary, createdAtUtc }];
+  candidates = new Map();
+  return plan;
+}
+
 /** Thrown by the engine; becomes a problem+json reply with the same code the real planner uses. */
 class Refusal extends Error {
   constructor(
