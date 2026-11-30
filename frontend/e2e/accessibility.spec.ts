@@ -245,3 +245,58 @@ test('staff see only their modules in the sidebar and cannot open admin pages (m
   });
   await expect(page).toHaveURL(/\/forbidden$/);
 });
+
+/** The plan editor runs against the mock build with the demo customer and the demo plan. */
+async function openPlanEditor(page: Page): Promise<void> {
+  await page.goto('/auth/sign-in');
+  test.skip((await page.getByText('Demo data').count()) === 0, 'Needs the mock build.');
+  await page.getByLabel('Email').fill('customer@demo.test');
+  await page.locator('bm-password-input input').fill('DemoPassword-12345');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/app/);
+  await page.evaluate(() => {
+    history.pushState(
+      {},
+      '',
+      '/app/projects/00000000-0000-4000-8000-000000000001/plans/00000000-0000-4000-8000-000000000002',
+    );
+    dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await expect(page.getByRole('heading', { name: 'Planning layout workspace' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Saved plan' })).toBeVisible();
+}
+
+test('has no automatically detectable WCAG A/AA violations: plan editor with every selection and the review step (mock build, customer)', async ({
+  page,
+}) => {
+  await openPlanEditor(page);
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
+
+  await page.getByRole('button', { name: /^Room Bedroom/ }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Room: Bedroom')).toBeVisible();
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
+
+  await page
+    .getByRole('button', { name: /^Wall, 4 metres long/ })
+    .first()
+    .focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText(/^Wall, [0-9.]+ m long/)).toBeVisible();
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
+
+  await page
+    .getByRole('button', { name: 'Door, 0.9 metres wide, in Living room', exact: true })
+    .focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('group', { name: 'Door, 0.9 m wide' })).toBeVisible();
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
+
+  await page.getByRole('button', { name: /^Room Bedroom/ }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('heading', { name: 'Review this change' })).toBeVisible();
+  expect((await new AxeBuilder({ page }).withTags(WCAG).analyze()).violations).toEqual([]);
+
+  await page.getByRole('button', { name: 'Reject' }).first().click();
+  await expect(page.getByRole('heading', { name: 'Edit the plan' })).toBeVisible();
+});

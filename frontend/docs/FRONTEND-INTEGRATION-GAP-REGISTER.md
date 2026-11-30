@@ -21,3 +21,6 @@
 | 17 | Rule-candidate list has no total count | Regulations review | Backend | `GET /admin/regulations/rule-candidates` returns an array only, so the UI pages with Previous and Next |
 | 18 | Staff views for modules without a staff endpoint: CUSTOMERS, ARCHITECT_DIRECTORY, REQUIREMENT_CATALOGUE | Staff portal | Backend | Develop has no `GET /staff/...` for these modules. Holding them gives no page; REQUIREMENT_CATALOGUE only allows proposing a catalogue draft |
 | 19 | Staff rule-candidate detail `GET /staff/regulations/rule-candidates/{id}` | Staff portal | Frontend | The list already carries the source page and excerpt, so no detail page was built |
+| 20 | Pydantic accepts `"1"` and `"yes"` for numbers and booleans, the .NET validator does not | Plan editor | Backend | The frontend follows the stricter .NET rule. Two shared fixtures are marked `backendPydanticCoerces` |
+| 21 | Instruction refinement (`propose-edit`) still returns a resize command with scale and anchor only | Plan editor | Backend | The page shows it as before, with explicit apply or reject; other commands come from the canvas and forms |
+| 22 | Mock plan editor uses a small demo geometry engine | `npm run start:mock` | Frontend | Overlap, topology and opening checks in the demo are simplified. Real previews and validation come from the Python planner |
