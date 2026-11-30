@@ -1,57 +1,61 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { Icon } from '../../shared/ui/icon/icon';
-import { IconName } from '../../shared/ui/icon/icon-paths';
 import { BrandLogo } from '../parts/brand-logo';
 import { SkipLink } from '../parts/skip-link';
 
 /**
  * Sign in, register, verify, forgot and reset password (C02–C05). Owner: F — Foundation.
- * The reference screens use a house photograph on the left; until image rights are confirmed
- * this uses a drawn blueprint panel instead.
+ * A residence photograph (Pexels, see docs/THREEJS-ASSET-AND-LICENSE-REGISTER.md) fills the left
+ * half on desktop and a short strip above the form on smaller screens. The form sits flat on the
+ * page background, with no card.
  */
 @Component({
   selector: 'bm-auth-layout',
-  imports: [RouterOutlet, BrandLogo, SkipLink, Icon],
+  imports: [RouterOutlet, BrandLogo, SkipLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-h-dvh' },
   template: `
     <bm-skip-link />
     <div class="grid min-h-dvh lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
       <aside
-        class="relative hidden flex-col justify-between overflow-hidden border-r border-border bg-bg-deep blueprint-grid p-10 lg:flex"
+        class="relative order-first hidden min-h-dvh flex-col justify-between overflow-hidden bg-bg-deep p-10 lg:flex"
         aria-label="About BuildMind"
       >
-        <bm-brand-logo />
-        <div class="max-w-lg">
-          <p class="text-4xl leading-tight font-semibold text-text">
-            Plan your home <span class="text-accent">from your land</span> to a practical 2D layout.
-          </p>
-          <div class="mt-6 gold-rule w-28" aria-hidden="true"></div>
-          <ul class="mt-8 flex flex-col gap-4">
-            @for (point of points; track point.text) {
-              <li class="flex items-center gap-3 text-muted">
-                <span
-                  class="flex size-10 items-center justify-center rounded-pill border border-accent/60 text-accent"
-                >
-                  <bm-icon [name]="point.icon" [size]="20" />
-                </span>
-                {{ point.text }}
-              </li>
-            }
-          </ul>
-        </div>
-        <p class="text-xs text-subtle">Preliminary plans only — not approved building drawings.</p>
+        <img
+          src="assets/marketing/buildmind-villa-pexels-28915352-1600.jpg"
+          alt=""
+          width="1600"
+          height="1067"
+          class="absolute inset-0 size-full object-cover"
+        />
+        <div class="absolute inset-0 bg-bg-deep/70" aria-hidden="true"></div>
+        <div class="relative"><bm-brand-logo /></div>
+        <p class="relative max-w-lg text-4xl leading-tight font-semibold text-balance text-text">
+          Plan your home from your land.
+        </p>
+        <p class="relative text-xs text-text">
+          Preliminary plans only — not approved building drawings. Photograph via Pexels.
+        </p>
       </aside>
 
-      <div class="flex flex-col px-4 py-6 sm:px-8">
-        <div class="lg:hidden"><bm-brand-logo /></div>
+      <div class="flex flex-col lg:px-10">
+        <div class="relative h-36 overflow-hidden bg-bg-deep sm:h-48 lg:hidden">
+          <img
+            src="assets/marketing/buildmind-villa-pexels-28915352-1600.jpg"
+            alt=""
+            width="1600"
+            height="1067"
+            class="size-full object-cover"
+          />
+          <div class="absolute inset-0 bg-bg-deep/70"></div>
+          <div class="absolute bottom-4 left-4 sm:left-8"><bm-brand-logo /></div>
+        </div>
         <main
           id="main-content"
           tabindex="-1"
-          class="flex flex-1 items-center justify-center py-8 focus:outline-none"
+          class="flex flex-1 items-center justify-center px-4 py-8 focus:outline-none sm:px-8 lg:px-0"
         >
-          <div class="w-full max-w-md surface-card p-6 sm:p-8">
+          <div class="w-full max-w-md">
             <router-outlet />
           </div>
         </main>
@@ -59,10 +63,4 @@ import { SkipLink } from '../parts/skip-link';
     </div>
   `,
 })
-export class AuthLayout {
-  protected readonly points: readonly { icon: IconName; text: string }[] = [
-    { icon: 'map-pin', text: 'Start from your land and survey plan' },
-    { icon: 'layers', text: 'Compare three AI-generated 2D layouts' },
-    { icon: 'edit', text: 'Edit, validate and confirm your plan' },
-  ];
-}
+export class AuthLayout {}

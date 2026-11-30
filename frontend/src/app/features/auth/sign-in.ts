@@ -21,8 +21,8 @@ import { authAlert } from './auth-messages';
   imports: [ReactiveFormsModule, RouterLink, Button, FormAlert, FormField, BmInput, PasswordInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1 class="text-2xl text-text">Welcome back</h1>
-    <p class="mt-1 text-sm text-muted">Sign in to continue planning your home.</p>
+    <h1 class="text-3xl leading-tight font-semibold text-text">Welcome back</h1>
+    <p class="mt-2 text-base text-muted">Sign in to continue planning your home.</p>
 
     @if (alert(); as a) {
       <bm-form-alert
