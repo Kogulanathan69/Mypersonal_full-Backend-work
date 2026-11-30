@@ -1,4 +1,6 @@
 import {
+  AdminArchitect,
+  AdminEntitlement,
   AdminAccount,
   AdminAccountDetail,
   AdminDashboard,
@@ -7,7 +9,10 @@ import {
   AdminStaff,
   AdminTask,
   AdminTaskDetail,
+  CatalogueVersion,
+  SubscriptionPlan,
 } from './admin-api';
+import { ExtractionJob, RegulationDocument, ReviewPackage, RuleCandidate } from './regulation-api';
 
 /** Test fixtures for the admin pages. Fake data only. */
 export const account = (over: Partial<AdminAccount> = {}): AdminAccount => ({
@@ -109,4 +114,148 @@ export const policy = (over: Partial<AdminPolicy> = {}): AdminPolicy => ({
   updatedBy: null,
   updatedAtUtc: '2026-11-20T09:00:00Z',
   ...over,
+});
+
+export const catalogueVersion = (over: Partial<CatalogueVersion> = {}): CatalogueVersion => ({
+  version: 'cat-2026.2',
+  status: 'DRAFT',
+  provenance: 'DEMO_SEED',
+  effectiveFromUtc: null,
+  rowVersion: 4,
+  createdBy: '00000000-0000-4000-8000-000000000002',
+  createdAtUtc: '2026-11-20T09:00:00Z',
+  publishedBy: null,
+  publishedAtUtc: null,
+  retiredAtUtc: null,
+  ...over,
+});
+
+export const architect = (over: Partial<AdminArchitect> = {}): AdminArchitect => ({
+  recipientId: '00000000-0000-4000-8000-0000000000f1',
+  userId: '00000000-0000-4000-8000-000000000004',
+  displayName: 'Demo Architect',
+  registrationNumber: null,
+  verificationStatus: 'UNVERIFIED',
+  verificationReference: null,
+  isListed: false,
+  acceptingRequests: false,
+  rowVersion: 6,
+  ...over,
+});
+
+export const plans: SubscriptionPlan[] = [
+  {
+    code: 'FREE',
+    name: 'Free Preview',
+    currency: 'LKR',
+    priceLkr: 0,
+    reportCredits: 0,
+    durationDays: null,
+    description: 'Preview only.',
+  },
+  {
+    code: 'PRO_MONTHLY',
+    name: 'Pro Monthly Unlimited',
+    currency: 'LKR',
+    priceLkr: 7500,
+    reportCredits: null,
+    durationDays: 30,
+    description: 'Unlimited downloads.',
+  },
+];
+
+export const entitlement = (over: Partial<AdminEntitlement> = {}): AdminEntitlement => ({
+  entitlementId: '00000000-0000-4000-8000-0000000000aa',
+  userId: account().userId,
+  planCode: 'PRO_MONTHLY',
+  status: 'ACTIVE',
+  remainingReportCredits: null,
+  unlimited: true,
+  validFromUtc: '2026-11-25T00:00:00Z',
+  expiresAtUtc: '2026-12-25T00:00:00Z',
+  paymentReference: null,
+  enforcingReportDownloadGate: true,
+  ...over,
+});
+
+export const regDocument = (over: Partial<RegulationDocument> = {}): RegulationDocument => ({
+  documentId: 'doc-synthetic-1',
+  documentName: 'Synthetic planning rules',
+  documentSha256: null,
+  jurisdiction: 'DEMO-MC',
+  authority: 'Demo Council',
+  synthetic: true,
+  chunkCount: 12,
+  ...over,
+});
+
+export const extractionJob = (over: Partial<ExtractionJob> = {}): ExtractionJob => ({
+  id: '00000000-0000-4000-8000-0000000000b8',
+  externalJobId: 'ext-1',
+  documentId: 'doc-synthetic-1',
+  documentName: 'Synthetic planning rules',
+  synthetic: true,
+  candidateCount: 2,
+  quarantinedCount: 0,
+  conflictCount: 1,
+  duplicateCount: 0,
+  requestedBy: '00000000-0000-4000-8000-000000000002',
+  createdAtUtc: '2026-11-20T09:00:00Z',
+  ...over,
+});
+
+export const ruleCandidate = (over: Partial<RuleCandidate> = {}): RuleCandidate => ({
+  id: '00000000-0000-4000-8000-0000000000c7',
+  jobId: extractionJob().id,
+  ruleKey: 'rule.front-setback',
+  category: 'SETBACK',
+  ruleType: 'FRONT_SETBACK',
+  description: 'The front setback is at least 3 metres.',
+  comparator: 'GTE',
+  normalizedValue: 3,
+  normalizedUnit: 'm',
+  originalValue: 3,
+  originalUnit: 'm',
+  jurisdictionId: 'DEMO-MC',
+  jurisdictionStatus: 'DOCUMENT_SUPPORTED',
+  zone: null,
+  conditionsJson: '[]',
+  exceptionsJson: '[]',
+  conflictIdsJson: '[]',
+  sourceDocumentId: 'doc-synthetic-1',
+  sourceDocumentName: 'Synthetic planning rules',
+  sourcePdfPage: 4,
+  sourceClause: '4.2',
+  sourceStartChar: 10,
+  sourceEndChar: 90,
+  sourceExcerpt: 'The front setback shall be not less than 3.0 m.',
+  extractionMethod: 'RULE_PATTERN',
+  reviewStatus: 'PENDING_REVIEW',
+  legalStatusVerified: false,
+  active: false,
+  version: 1,
+  rowVersion: 9,
+  reviewedBy: null,
+  reviewedAtUtc: null,
+  reviewReference: null,
+  reviewNote: null,
+  updatedAtUtc: '2026-11-20T09:00:00Z',
+  ...over,
+});
+
+export const reviewPackage = (candidates: RuleCandidate[] = [ruleCandidate()]): ReviewPackage => ({
+  contractVersion: '1',
+  job: extractionJob(),
+  legalStatusVerified: false,
+  notice: 'Extracted candidate export requires qualified legal verification before publication.',
+  summary: {
+    total: candidates.length,
+    pending: candidates.length,
+    needsCorrection: 0,
+    expertVerified: 0,
+    rejected: 0,
+    unresolvedJurisdiction: 0,
+    withConflicts: 0,
+  },
+  candidates,
 });

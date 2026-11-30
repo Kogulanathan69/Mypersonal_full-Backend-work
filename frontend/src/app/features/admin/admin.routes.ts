@@ -42,6 +42,38 @@ export const ADMIN_ROUTES: Routes = [
     title: 'Policies',
     loadComponent: () => import('./policies-page').then((m) => m.AdminPoliciesPage),
   },
+  {
+    path: 'catalogue',
+    title: 'Requirement catalogue',
+    loadComponent: () => import('./catalogue-page').then((m) => m.AdminCataloguePage),
+  },
+  {
+    path: 'architects',
+    title: 'Architects',
+    loadComponent: () => import('./architects-page').then((m) => m.AdminArchitectsPage),
+  },
+  {
+    path: 'regulations',
+    title: 'Regulations review',
+    loadComponent: () => import('./regulations-page').then((m) => m.AdminRegulationsPage),
+  },
+  {
+    path: 'regulations/extractions/:jobId',
+    title: 'Extraction job',
+    loadComponent: () => import('./regulation-job-page').then((m) => m.AdminRegulationJobPage),
+  },
+  {
+    path: 'regulations/candidates',
+    title: 'Rule candidates',
+    loadComponent: () =>
+      import('./regulation-candidates-page').then((m) => m.AdminRegulationCandidatesPage),
+  },
+  {
+    path: 'regulations/candidates/:candidateId',
+    title: 'Rule candidate',
+    loadComponent: () =>
+      import('./regulation-candidate-page').then((m) => m.AdminRegulationCandidatePage),
+  },
   { path: 'audit', title: 'Audit log', loadComponent: page, data: { section: 'audit' } },
   {
     path: 'monitoring/:kind',

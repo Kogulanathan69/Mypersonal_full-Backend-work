@@ -6,7 +6,8 @@ import { AuthRefreshService } from '../auth/auth-refresh.service';
 
 /** Retries one failed authenticated request after a single-flight refresh-token rotation. */
 export const authRefreshInterceptor: HttpInterceptorFn = (req, next) => {
-  if (!req.context.get(IS_API_REQUEST) || req.context.get(SUPPRESS_SESSION_EXPIRY)) return next(req);
+  if (!req.context.get(IS_API_REQUEST) || req.context.get(SUPPRESS_SESSION_EXPIRY))
+    return next(req);
   const refresh = inject(AuthRefreshService);
   return next(req).pipe(
     catchError((error: unknown) => {

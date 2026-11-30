@@ -25,6 +25,7 @@ function fakeApi(over: Partial<FakeApi> = {}): FakeApi {
     accounts: vi.fn(() => of(page([account()]))),
     account: vi.fn(() => of(detail())),
     setAccountActive: vi.fn(() => of(account())),
+    plans: vi.fn(() => of([])),
     setRole: vi.fn(() => of({ role: 'ARCHITECT', granted: true, changed: true })),
     resendInvitation: vi.fn(() => of({ invitationSent: true })),
     staff: vi.fn(() => of(page([staff()]))),

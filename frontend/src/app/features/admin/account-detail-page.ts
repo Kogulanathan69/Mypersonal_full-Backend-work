@@ -11,6 +11,7 @@ import { FormAlert } from '../../shared/ui/form-alert/form-alert';
 import { Skeleton } from '../../shared/ui/skeleton/skeleton';
 import { ErrorState } from '../../shared/ui/states/error-state';
 import { AdminApi, GrantableRole } from './admin-api';
+import { EntitlementGrant } from './entitlement-grant';
 import { createLoader } from './loader';
 
 const GRANTABLE: readonly { role: GrantableRole; label: string; hint: string }[] = [
@@ -21,7 +22,7 @@ const GRANTABLE: readonly { role: GrantableRole; label: string; hint: string }[]
 /** One account: profile, counts, suspend or activate, and role grants. */
 @Component({
   selector: 'bm-admin-account-detail',
-  imports: [RouterLink, Badge, Button, ErrorState, FormAlert, Skeleton],
+  imports: [RouterLink, Badge, Button, EntitlementGrant, ErrorState, FormAlert, Skeleton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <p class="text-sm"><a routerLink="/admin/accounts">← All accounts</a></p>
@@ -128,6 +129,10 @@ const GRANTABLE: readonly { role: GrantableRole; label: string; hint: string }[]
             </li>
           }
         </ul>
+      </section>
+
+      <section class="mt-10" aria-labelledby="entitlement-heading">
+        <bm-entitlement-grant [userId]="a.userId" />
       </section>
     }
   `,

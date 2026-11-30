@@ -49,6 +49,99 @@ const KNOWN: Readonly<Record<string, Omit<FailureView, 'reloadable'> & { reloada
       message: 'The title, assignee and module are required.',
     },
     STALE_POLICY_VERSION: { heading: 'This changed since you opened it', message: '' },
+    STALE_CATALOGUE_VERSION: { heading: 'This changed since you opened it', message: '' },
+    STALE_PROFILE_VERSION: { heading: 'This changed since you opened it', message: '' },
+    ROW_VERSION_CONFLICT: { heading: 'This changed since you opened it', message: '' },
+    CATALOGUE_VERSION_EXISTS: {
+      heading: 'Version already exists',
+      message: 'Choose a different version name.',
+    },
+    CATALOGUE_VERSION_INVALID: {
+      heading: 'Invalid version name',
+      message: 'The version name is not in the accepted format.',
+    },
+    CATALOGUE_INVALID: {
+      heading: 'Invalid catalogue document',
+      message: 'The document must be a catalogue with at least one room.',
+    },
+    CATALOGUE_VERSION_MISMATCH: {
+      heading: 'Version mismatch',
+      message: 'The version inside the document must match the version name.',
+    },
+    CATALOGUE_TOO_LARGE: { heading: 'Document too large', message: 'Shorten the document.' },
+    PROVENANCE_REQUIRED: {
+      heading: 'Provenance is required',
+      message: 'Say where this catalogue comes from (64 characters at most).',
+    },
+    CATALOGUE_TRANSITION_NOT_ALLOWED: {
+      heading: 'That change is not allowed',
+      message: 'Only a draft can be published and only a published version can be retired.',
+      reloadable: true,
+    },
+    PROFILE_INVALID: {
+      heading: 'Check the profile',
+      message: 'A display name (100 characters at most) is required.',
+    },
+    PROFILE_EXISTS: {
+      heading: 'Profile already exists',
+      message: 'This user already has an architect directory entry.',
+    },
+    USER_NOT_ARCHITECT: {
+      heading: 'Not an architect',
+      message: 'Grant the Architect role to this account first (Accounts, then the account).',
+    },
+    VERIFICATION_STATUS_INVALID: {
+      heading: 'Invalid status',
+      message: 'Choose Unverified, Verified or Rejected.',
+    },
+    VERIFICATION_REFERENCE_REQUIRED: {
+      heading: 'A reference is required',
+      message: 'Verifying needs a reference to the evidence you checked (200 characters at most).',
+    },
+    ARCHITECT_NOT_VERIFIED: {
+      heading: 'Not verified',
+      message: 'Only a verified architect can be listed in the directory.',
+    },
+    USER_NOT_FOUND: { heading: 'User not found', message: 'No account has that id.' },
+    ENTITLEMENT_REQUEST_INVALID: {
+      heading: 'Check the entitlement',
+      message: 'Choose a plan. Credits cannot be negative and the duration is 1 to 3650 days.',
+    },
+    REGULATION_PROVIDER_UNAVAILABLE: {
+      heading: 'Regulation service unavailable',
+      message: 'The regulation service is not reachable. Try again later.',
+    },
+    REGULATION_SOURCE_UNVERIFIED: {
+      heading: 'Source not verified',
+      message: 'The document could not be confirmed as a known source.',
+    },
+    CANDIDATE_ALREADY_PUBLISHED: {
+      heading: 'Already published',
+      message: 'This candidate was already published and cannot change.',
+      reloadable: true,
+    },
+    INVALID_CANDIDATE_STATE: {
+      heading: 'That is not possible now',
+      message: 'A rejected or published candidate cannot be verified.',
+      reloadable: true,
+    },
+    REGULATION_JURISDICTION_UNRESOLVED: {
+      heading: 'Jurisdiction is not resolved',
+      message: 'The document does not support a jurisdiction for this rule yet.',
+    },
+    REGULATION_CONFLICT_UNRESOLVED: {
+      heading: 'Conflicts remain',
+      message: 'Resolve the conflicting rules before verifying this one.',
+    },
+    REGULATION_REVIEW_REQUIRED: {
+      heading: 'Verify it first',
+      message: 'Only an expert-verified candidate can be proposed for publication.',
+    },
+    REVIEW_REFERENCE_REQUIRED: {
+      heading: 'A reference is required',
+      message: 'Cite the qualified review that verified this rule.',
+    },
+    REASON_REQUIRED: { heading: 'A reason is required', message: 'Explain the decision.' },
     POLICY_KEY_INVALID: {
       heading: 'Invalid policy key',
       message:

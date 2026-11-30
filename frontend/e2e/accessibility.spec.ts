@@ -63,6 +63,9 @@ const ADMIN_PAGES: Record<string, string> = {
   '/admin/proposals': 'Proposals',
   '/admin/tasks': 'Tasks',
   '/admin/policies': 'Policies',
+  '/admin/catalogue': 'Requirement catalogue',
+  '/admin/architects': 'Architects',
+  '/admin/regulations': 'Regulations review',
 };
 
 for (const [route, name] of Object.entries(ADMIN_PAGES)) {
@@ -104,4 +107,52 @@ test('has no automatically detectable WCAG A/AA violations: policy dialog and ta
   ).toBeVisible();
   const detail = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   expect(detail.violations).toEqual([]);
+});
+
+test('has no automatically detectable WCAG A/AA violations: catalogue and architect dialogs (mock build, admin)', async ({
+  page,
+}) => {
+  await signInAsAdmin(page);
+  await openAdminPage(page, 'Requirement catalogue');
+  await page.getByRole('button', { name: 'New draft' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  const draft = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  expect(draft.violations).toEqual([]);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await openAdminPage(page, 'Architects');
+  await page.getByRole('button', { name: /Set verification for Demo Architect/ }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  const verification = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  expect(verification.violations).toEqual([]);
+});
+
+test('has no automatically detectable WCAG A/AA violations: regulation candidate and verify dialog (mock build, admin)', async ({
+  page,
+}) => {
+  await signInAsAdmin(page);
+  await openAdminPage(page, 'Regulations review');
+  await page.getByRole('link', { name: 'All rule candidates' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Rule candidates' })).toBeVisible();
+  const list = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  expect(list.violations).toEqual([]);
+  await page.getByRole('link', { name: 'rule.1' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'rule.1' })).toBeVisible();
+  await expect(page.getByText('Synthetic data only until STEP 8B is approved')).toBeVisible();
+  const detail = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  expect(detail.violations).toEqual([]);
+  await page.getByRole('button', { name: 'Verify', exact: true }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  const dialog = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  expect(dialog.violations).toEqual([]);
+});
+
+test('has no automatically detectable WCAG A/AA violations: account detail with the entitlement grant (mock build, admin)', async ({
+  page,
+}) => {
+  await signInAsAdmin(page);
+  await openAdminPage(page, 'Accounts');
+  await page.getByRole('link', { name: 'Open customer@demo.test' }).click();
+  await expect(page.getByRole('heading', { name: 'Plan and report credits' })).toBeVisible();
+  const result = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  expect(result.violations).toEqual([]);
 });

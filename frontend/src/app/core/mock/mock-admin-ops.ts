@@ -137,6 +137,25 @@ let counter = 0;
 const id = (prefix: string): string =>
   `${prefix}0000000-0000-4000-8000-${String(900 + ++counter).padStart(12, '0')}`;
 
+/** Adds a PENDING proposal (used when a verified regulation is proposed for publication). */
+export function addProposal(input: {
+  module: string;
+  targetType: string;
+  targetKey: string;
+  changeType: string;
+  payloadJson: string;
+  proposedBy: string;
+}): string {
+  const created = proposal(0, {
+    ...input,
+    proposalId: id('3'),
+    baseVersion: null,
+    proposedAtUtc: new Date().toISOString(),
+  });
+  proposals.unshift(created);
+  return created.proposalId;
+}
+
 export const adminOpsHandler: MockHandler = ({ path, method, body, query, token }) => {
   if (!path.startsWith('admin/')) return null;
   const caller = requireAdmin(token);

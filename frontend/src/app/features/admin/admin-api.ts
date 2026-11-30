@@ -155,8 +155,69 @@ const monitorRowSchema = z.object({
   atUtc: z.string(),
 });
 
+const catalogueVersionSchema = z.object({
+  version: z.string(),
+  status: z.string(),
+  provenance: z.string(),
+  effectiveFromUtc: z.nullish(z.string()),
+  rowVersion: z.number(),
+  createdBy: z.string(),
+  createdAtUtc: z.string(),
+  publishedBy: z.nullish(z.string()),
+  publishedAtUtc: z.nullish(z.string()),
+  retiredAtUtc: z.nullish(z.string()),
+});
+const cataloguesSchema = z.object({ versions: z.array(catalogueVersionSchema) });
+const catalogueDetailSchema = z.object({
+  version: catalogueVersionSchema,
+  document: z.unknown(),
+});
+
+const architectSchema = z.object({
+  recipientId: z.string(),
+  userId: z.string(),
+  displayName: z.string(),
+  registrationNumber: z.nullish(z.string()),
+  verificationStatus: z.string(),
+  verificationReference: z.nullish(z.string()),
+  isListed: z.boolean(),
+  acceptingRequests: z.boolean(),
+  rowVersion: z.number(),
+});
+const architectsSchema = z.object({ architects: z.array(architectSchema) });
+
+const planSchema = z.object({
+  code: z.string(),
+  name: z.string(),
+  currency: z.string(),
+  priceLkr: z.number(),
+  reportCredits: z.nullish(z.number()),
+  durationDays: z.nullish(z.number()),
+  description: z.string(),
+});
+const plansSchema = z.object({ plans: z.array(planSchema) });
+
+const entitlementSchema = z.object({
+  entitlementId: z.nullish(z.string()),
+  userId: z.string(),
+  planCode: z.string(),
+  status: z.string(),
+  remainingReportCredits: z.nullish(z.number()),
+  unlimited: z.boolean(),
+  validFromUtc: z.nullish(z.string()),
+  expiresAtUtc: z.nullish(z.string()),
+  paymentReference: z.nullish(z.string()),
+  enforcingReportDownloadGate: z.boolean(),
+});
+
 const taskDetailSchema = z.object({ task: taskSchema, notes: z.array(taskNoteSchema) });
 const policiesSchema = z.object({ policies: z.array(policySchema) });
+
+export type CatalogueVersion = z.infer<typeof catalogueVersionSchema>;
+export type CatalogueDetail = z.infer<typeof catalogueDetailSchema>;
+export type AdminArchitect = z.infer<typeof architectSchema>;
+export type SubscriptionPlan = z.infer<typeof planSchema>;
+export type AdminEntitlement = z.infer<typeof entitlementSchema>;
 
 export type AdminDashboard = z.infer<typeof dashboardSchema>;
 export type AdminProposal = z.infer<typeof proposalSchema>;
@@ -367,6 +428,119 @@ export class AdminApi {
       { value, ...(expectedVersion === undefined ? {} : { expectedVersion }) },
       policySchema,
       { contractId: ADMIN_CONTRACTS.policiesSet.id },
+    );
+  }
+
+  catalogues(): Observable<readonly CatalogueVersion[]> {
+    return this.api
+      .get('api/v1/admin/catalogues', cataloguesSchema, {
+        contractId: ADMIN_CONTRACTS.cataloguesList.id,
+      })
+      .pipe(map((r) => r.versions));
+  }
+
+  catalogue(version: string): Observable<CatalogueDetail> {
+    return this.api.get(`api/v1/admin/catalogues/${enc(version)}`, catalogueDetailSchema, {
+      contractId: ADMIN_CONTRACTS.cataloguesDetail.id,
+    });
+  }
+
+  createCatalogueDraft(input: {
+    version: string;
+    provenance: string;
+    document: unknown;
+  }): Observable<CatalogueVersion> {
+    return this.api.post('api/v1/admin/catalogues', input, catalogueVersionSchema, {
+      contractId: ADMIN_CONTRACTS.cataloguesCreate.id,
+    });
+  }
+
+  /** Publish a DRAFT (optionally from a date) or retire a PUBLISHED version. */
+  transitionCatalogue(
+    version: string,
+    target: 'publish' | 'retire',
+    expectedRowVersion: number,
+    effectiveFromUtc?: string,
+  ): Observable<CatalogueVersion> {
+    const contract =
+      target === 'publish' ? ADMIN_CONTRACTS.cataloguesPublish : ADMIN_CONTRACTS.cataloguesRetire;
+    return this.api.post(
+      `api/v1/admin/catalogues/${enc(version)}/${target}`,
+      { expectedRowVersion, ...(effectiveFromUtc ? { effectiveFromUtc } : {}) },
+      catalogueVersionSchema,
+      { contractId: contract.id },
+    );
+  }
+
+  architects(): Observable<readonly AdminArchitect[]> {
+    return this.api
+      .get('api/v1/admin/architects', architectsSchema, {
+        contractId: ADMIN_CONTRACTS.architectsList.id,
+      })
+      .pipe(map((r) => r.architects));
+  }
+
+  createArchitect(input: {
+    userId: string;
+    displayName: string;
+    registrationNumber?: string;
+  }): Observable<AdminArchitect> {
+    return this.api.post('api/v1/admin/architects', input, architectSchema, {
+      contractId: ADMIN_CONTRACTS.architectsCreate.id,
+    });
+  }
+
+  /** VERIFIED needs a reference; the status is an admin assertion, not a professional certification. */
+  setArchitectVerification(
+    recipientId: string,
+    status: string,
+    reference: string | undefined,
+    expectedRowVersion: number,
+  ): Observable<AdminArchitect> {
+    return this.api.post(
+      `api/v1/admin/architects/${enc(recipientId)}/verification`,
+      { status, ...(reference ? { reference } : {}), expectedRowVersion },
+      architectSchema,
+      { contractId: ADMIN_CONTRACTS.architectsVerification.id },
+    );
+  }
+
+  setArchitectListing(
+    recipientId: string,
+    isListed: boolean,
+    acceptingRequests: boolean,
+    expectedRowVersion: number,
+  ): Observable<AdminArchitect> {
+    return this.api.put(
+      `api/v1/admin/architects/${enc(recipientId)}/listing`,
+      { isListed, acceptingRequests, expectedRowVersion },
+      architectSchema,
+      { contractId: ADMIN_CONTRACTS.architectsListing.id },
+    );
+  }
+
+  plans(): Observable<readonly SubscriptionPlan[]> {
+    return this.api
+      .get('api/v1/subscriptions/plans', plansSchema, {
+        contractId: ADMIN_CONTRACTS.entitlementPlans.id,
+      })
+      .pipe(map((r) => r.plans));
+  }
+
+  grantEntitlement(
+    userId: string,
+    input: {
+      planCode: string;
+      remainingReportCredits?: number;
+      durationDays?: number;
+      reason?: string;
+    },
+  ): Observable<AdminEntitlement> {
+    return this.api.post(
+      `api/v1/admin/users/${enc(userId)}/entitlements`,
+      input,
+      entitlementSchema,
+      { contractId: ADMIN_CONTRACTS.entitlementGrant.id },
     );
   }
 

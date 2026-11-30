@@ -34,7 +34,7 @@ export const CUSTOMER_ACCOUNT_NAV: readonly NavItem[] = [
   { label: 'Notifications', link: '/app/notifications', icon: 'bell' },
 ];
 
-/** Admin navigation. Entries are added as their pages are built (catalogue, architects and regulations follow). */
+/** Admin navigation. Entries are added as their pages are built (all admin pages are built). */
 export const ADMIN_NAV: readonly NavGroup[] = [
   { label: 'Overview', items: [{ label: 'Dashboard', link: '/admin', icon: 'grid', exact: true }] },
   {
@@ -69,6 +69,9 @@ export const ADMIN_NAV: readonly NavGroup[] = [
   {
     label: 'System',
     items: [
+      { label: 'Requirement catalogue', link: '/admin/catalogue', icon: 'ruler' },
+      { label: 'Architects', link: '/admin/architects', icon: 'compass' },
+      { label: 'Regulations review', link: '/admin/regulations', icon: 'shield' },
       { label: 'Policies', link: '/admin/policies', icon: 'settings' },
       { label: 'Audit log', link: '/admin/audit', icon: 'server' },
     ],

@@ -5,7 +5,7 @@ import { TEST_API_BASE, provideCoreHttpTesting } from '../../../testing/core-tes
 import { AppError } from '../../core/api/app-error';
 import { listContracts } from '../../core/api/contract-status';
 import { AdminApi } from './admin-api';
-import { ADMIN_CONTRACTS } from './admin.contracts';
+import { ADMIN_CONTRACTS, REGULATION_CONTRACTS } from './admin.contracts';
 
 const U = '00000000-0000-4000-8000-000000000009';
 const account = {
@@ -35,7 +35,9 @@ describe('AdminApi', () => {
 
   it('declares every admin operation as VERIFIED with develop evidence', () => {
     const declared = listContracts().filter((c) => c.id.startsWith('admin.'));
-    expect(declared.length).toBe(Object.keys(ADMIN_CONTRACTS).length);
+    expect(declared.length).toBe(
+      Object.keys(ADMIN_CONTRACTS).length + Object.keys(REGULATION_CONTRACTS).length,
+    );
     for (const c of declared) {
       expect(c.status).toBe('VERIFIED');
       expect(c.evidence).toContain('develop');
