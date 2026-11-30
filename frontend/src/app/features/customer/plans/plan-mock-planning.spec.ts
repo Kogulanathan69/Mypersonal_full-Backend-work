@@ -40,6 +40,67 @@ describe('mock planning flow (demo data) through the real CustomerApi', () => {
     expect(requirements?.designMethod).toBeNull();
   });
 
+  it('replaces land with a customer-placed location as a new, unverified revision', async () => {
+    const before = (await firstValueFrom(api().getLand(P)))!;
+    const saved = await firstValueFrom(
+      api().replaceLand(P, before.exterior, before.landRevisionId, {
+        surveyId: null,
+        location: {
+          localityName: 'Maharagama',
+          latitude: 6.8481,
+          longitude: 79.9265,
+          source: 'UserSelected',
+        },
+      }),
+    );
+    expect(saved.landRevisionId).not.toBe(before.landRevisionId);
+    expect(saved.revisionNumber).toBe(before.revisionNumber + 1);
+    expect(saved.location).toMatchObject({
+      localityName: 'Maharagama',
+      source: 'UserSelected',
+      verificationStatus: 'NotVerified',
+    });
+    expect((await firstValueFrom(api().getLand(P)))!.location?.latitude).toBe(6.8481);
+    const stale = await fail(
+      firstValueFrom(api().replaceLand(P, before.exterior, before.landRevisionId)),
+    );
+    expect(stale.kind).toBe('conflict');
+  });
+
+  it('refuses geocoder sources, verification claims and bad locations like develop', async () => {
+    const land = (await firstValueFrom(api().getLand(P)))!;
+    const put = (location: object) =>
+      fail(
+        firstValueFrom(
+          api().replaceLand(P, land.exterior, land.landRevisionId, { location } as never),
+        ),
+      );
+    expect(
+      (await put({ localityName: 'A', latitude: 7, longitude: 80, source: 'GeocodingProvider' }))
+        .code,
+    ).toBe('LAND_LOCATION_SOURCE_FORBIDDEN');
+    expect(
+      (
+        await put({
+          localityName: 'A',
+          latitude: 7,
+          longitude: 80,
+          source: 'UserSelected',
+          verificationStatus: 'Verified',
+        })
+      ).code,
+    ).toBe('LAND_LOCATION_VERIFICATION_FORBIDDEN');
+    expect(
+      (await put({ localityName: '', latitude: 7, longitude: 80, source: 'UserSelected' })).code,
+    ).toBe('LAND_LOCATION_INVALID');
+    expect((await put({ localityName: 'A', latitude: 7, source: 'UserSelected' })).code).toBe(
+      'LAND_LOCATION_INVALID',
+    );
+    expect(
+      (await put({ localityName: 'A', latitude: 7, longitude: 80, source: 'SurveyDocument' })).code,
+    ).toBe('SURVEY_NOT_FOUND');
+  });
+
   it('saves the design method against the revision on screen and moves to a new revision', async () => {
     const before = (await firstValueFrom(api().getRequirements(P)))!;
     const saved = await firstValueFrom(

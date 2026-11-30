@@ -26,8 +26,8 @@ const COORDINATES = {
 const CATALOGUE_VERSION = 'demo-catalogue-1';
 const LAND_BOX = { width: 20, depth: 15 };
 
-const LAND = {
-  landRevisionId: SAMPLE.landRevisionId,
+const seedLand = () => ({
+  landRevisionId: SAMPLE.landRevisionId as string,
   projectId: PROJECT,
   revisionNumber: 1,
   exterior: [
@@ -39,11 +39,14 @@ const LAND = {
   coordinateSystem: COORDINATES,
   areaM2: LAND_BOX.width * LAND_BOX.depth,
   edgeCount: 4,
-  surveyId: null,
+  surveyId: null as string | null,
+  location: null as Record<string, unknown> | null,
+  reportedArea: null as Record<string, unknown> | null,
   createdAtUtc: '2026-11-25T08:00:00Z',
   geometryDigest: 'demo-land-digest',
   provenance: 'DEMO',
-};
+});
+let LAND = seedLand();
 
 const CATALOGUE = {
   version: CATALOGUE_VERSION,
@@ -99,6 +102,7 @@ let serial = 0;
 const next = (): string => uid(70000 + ++serial);
 
 const reset = (): void => {
+  LAND = seedLand();
   requirements = seedRequirements();
   job = null;
   serial = 0;
@@ -138,7 +142,7 @@ function makeJob() {
     schemaVersion: '0.1-draft',
     projectId: PROJECT,
     planId: SAMPLE.planId,
-    landRevisionId: SAMPLE.landRevisionId,
+    landRevisionId: LAND.landRevisionId,
     requirementsRevisionId: requirements.revisionId,
     coordinateSystem: COORDINATES,
     floors: [floor],
@@ -153,7 +157,7 @@ function makeJob() {
     evidenceMode: 'UNVERIFIED',
     evidencePackId: null,
     seed: 1234,
-    landRevisionId: SAMPLE.landRevisionId,
+    landRevisionId: LAND.landRevisionId,
     requirementsRevisionId: requirements.revisionId,
     createdAtUtc: '2026-11-25T08:05:00Z',
     completedAtUtc: '2026-11-25T08:05:02Z',
@@ -260,7 +264,7 @@ function manualPlan(body: unknown): MockReply {
   if (!geometry || !floors?.length) return problem(422, 'MANUAL_PLAN_GEOMETRY_REQUIRED');
   if (floors.length !== 1 || floors[0]!.level !== 0) return problem(422, 'FLOOR_SCOPE_UNSUPPORTED');
   if (
-    geometry.landRevisionId !== SAMPLE.landRevisionId ||
+    geometry.landRevisionId !== LAND.landRevisionId ||
     geometry.requirementsRevisionId !== requirements.revisionId
   )
     return problem(409, 'STALE_INPUT_REVISIONS');
@@ -276,6 +280,89 @@ function manualPlan(body: unknown): MockReply {
   });
   if (!matches || !inside) return problem(422, 'MANUAL_PLAN_VALIDATION_FAILED');
   return selected(replaceMockPlan(geometry as never, 'Manual 2D draft floor plan'));
+}
+
+interface LocationBody {
+  localityId?: string | null;
+  localityName?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  source?: string | null;
+  verificationStatus?: string | null;
+  verificationProvider?: string | null;
+  verifiedAtUtc?: string | null;
+}
+
+/**
+ * Demo land replace. Mirrors develop `PlanningServices.ReplaceLand`: stale revision → 409, a location must be
+ * placed by the customer (or read from a linked survey), is never verified, and every replace is a new revision.
+ */
+function replaceLand(body: unknown): MockReply {
+  const b = (body ?? {}) as {
+    exterior?: { x: number; y: number }[];
+    expectedCurrentLandRevisionId?: string | null;
+    surveyId?: string | null;
+    location?: LocationBody | null;
+    reportedArea?: Record<string, unknown> | null;
+  };
+  if ((b.expectedCurrentLandRevisionId ?? null) !== LAND.landRevisionId)
+    return problem(409, 'REVISION_CONFLICT');
+  const exterior = b.exterior ?? [];
+  if (exterior.length < 3 || exterior.some((p) => !Number.isFinite(p?.x) || !Number.isFinite(p?.y)))
+    return problem(400, 'VALIDATION_FAILED');
+  let location: Record<string, unknown> | null = null;
+  const l = b.location;
+  if (l) {
+    if (l.source !== 'UserSelected' && l.source !== 'SurveyDocument')
+      return problem(422, 'LAND_LOCATION_SOURCE_FORBIDDEN');
+    if (
+      (l.verificationStatus && l.verificationStatus !== 'NotVerified') ||
+      l.verificationProvider ||
+      l.verifiedAtUtc
+    )
+      return problem(422, 'LAND_LOCATION_VERIFICATION_FORBIDDEN');
+    const name = (l.localityName ?? '').trim();
+    const hasLat = typeof l.latitude === 'number';
+    const hasLng = typeof l.longitude === 'number';
+    if (
+      !name ||
+      name.length > 200 ||
+      hasLat !== hasLng ||
+      (hasLat && (l.latitude! < -90 || l.latitude! > 90)) ||
+      (hasLng && (l.longitude! < -180 || l.longitude! > 180))
+    )
+      return problem(400, 'LAND_LOCATION_INVALID');
+    if (l.source === 'SurveyDocument' && !b.surveyId) return problem(404, 'SURVEY_NOT_FOUND');
+    location = {
+      localityId: null,
+      localityName: name,
+      latitude: hasLat ? l.latitude : null,
+      longitude: hasLng ? l.longitude : null,
+      source: l.source,
+      verificationStatus: 'NotVerified',
+      verificationProvider: null,
+      verifiedAtUtc: null,
+    };
+  }
+  const area = Math.abs(
+    exterior.reduce((sum, p, i) => {
+      const q = exterior[(i + 1) % exterior.length]!;
+      return sum + p.x * q.y - q.x * p.y;
+    }, 0) / 2,
+  );
+  LAND = {
+    ...LAND,
+    landRevisionId: next(),
+    revisionNumber: LAND.revisionNumber + 1,
+    exterior: exterior.map((p) => ({ x: p.x, y: p.y })),
+    areaM2: Math.round(area * 100) / 100,
+    edgeCount: exterior.length,
+    surveyId: b.surveyId ?? null,
+    location,
+    reportedArea: b.reportedArea ?? null,
+    createdAtUtc: new Date().toISOString(),
+  };
+  return ok(LAND);
 }
 
 /** The revisions the demo project is on now, so other demo endpoints can check what a request expected. */
@@ -296,6 +383,7 @@ const handler: MockHandler = ({ path, method, body }) => {
   if (!m || m[1] !== PROJECT) return null;
   const rest = m[2]!;
   if (rest === 'land' && method === 'GET') return ok(LAND);
+  if (rest === 'land' && method === 'PUT') return replaceLand(body);
   if (rest === 'requirements/catalogue' && method === 'GET') return ok(CATALOGUE);
   if (rest === 'requirements' && method === 'GET') return ok(requirements);
   if (rest === 'requirements' && method === 'PUT') {

@@ -19,3 +19,14 @@ GLTFLoader and DRACOLoader were not needed: the model is procedural, so there ar
 | File | Source | Licence | Used in |
 | --- | --- | --- | --- |
 | `public/assets/marketing/buildmind-villa-pexels-28915352-1600.jpg` (1600 px wide derivative, 286,560 bytes, SHA-256 `CE21CFD9A4D032B53607B743B9DB779C107ECBAF4E73682DD9B66370F22733ED`) of the original `buildmind-villa-pexels-28915352.jpg` (819,429 bytes, kept) | Vero Benedini, [Pexels photo 28915352](https://www.pexels.com/photo/luxury-villa-with-pool-in-tropical-setting-28915352/) (source URL as recorded in `docs/cinematic-v2/ASSET-LICENSE-REGISTER.md`) | Pexels License | `AuthLayout` (`src/app/layouts/auth-layout/auth-layout.ts`): left panel on desktop and a short strip above the form on smaller screens. The original file is still used by the public home hero. |
+
+## Land location map (branch feature/land-location-mapbox)
+
+| Item | Version | Licence | Use | Shipped to |
+| --- | --- | --- | --- | --- |
+| mapbox-gl (JS + `dist/mapbox-gl.css`) | 3.36.0 (exact) | Mapbox Terms of Service ("SEE LICENSE IN LICENSE.txt") — **not open source**; use requires a Mapbox account and is billed per map load above the free tier | Satellite map with one draggable pin on the land page | Lazy chunk, fetched only when the land page shows a map; the CSS is copied to `vendor/mapbox/` and linked on first use |
+| Mapbox Search Box API | v1 (suggest + retrieve) | Mapbox Terms of Service | Finding an area by name. Results only move the map and are never saved (temporary use) | Network calls from the browser with the public token only |
+
+**Rules:** only a public, URL-restricted `pk.` token in `public/config.json` at deploy time — never an `sk.` token, never committed. The saved land location is the customer's own pin (`source: UserSelected`, never verified), so no permanent geocoding is stored.
+
+**Action for the Team Captain:** confirm the Mapbox terms and the free-tier limits (map loads and temporary search requests per month) are acceptable, and set a URL restriction on the production token.

@@ -185,7 +185,29 @@ const coordinateSystemSchema = z.object({
   xDirection: z.string(),
   yDirection: z.string(),
 });
+/** develop `PlanningEndpointModule.Land`: present only when a location was provided. */
+const landLocationSchema = z.object({
+  localityId: z.nullish(z.string()),
+  localityName: z.string(),
+  latitude: z.nullish(z.number()),
+  longitude: z.nullish(z.number()),
+  source: z.nullish(z.string()),
+  verificationStatus: z.string(),
+  verificationProvider: z.nullish(z.string()),
+  verifiedAtUtc: z.nullish(z.string()),
+});
+const reportedAreaSchema = z.object({
+  originalValue: z.number(),
+  unit: z.string(),
+  areaM2: z.nullish(z.number()),
+  sourceFileId: z.string(),
+  sourcePageNumber: z.nullish(z.number()),
+  sourceReferenceText: z.nullish(z.string()),
+  reviewStatus: z.string(),
+});
 const landSchema = z.object({
+  location: z.nullish(landLocationSchema),
+  reportedArea: z.nullish(reportedAreaSchema),
   landRevisionId: z.string(),
   projectId: z.string(),
   revisionNumber: z.number(),
@@ -611,6 +633,30 @@ export interface SurveyReviewDecision {
   readonly correctedUnit?: 'm' | 'ft';
 }
 export type LandGeometry = z.infer<typeof landSchema>;
+export type SavedLandLocation = z.infer<typeof landLocationSchema>;
+export type ReportedLandArea = z.infer<typeof reportedAreaSchema>;
+
+/** develop `LandLocationHttpInput`. Only `UserSelected` or `SurveyDocument`; never verified by the client. */
+export interface LandLocationInput {
+  readonly localityName: string;
+  readonly latitude: number;
+  readonly longitude: number;
+  readonly source: 'UserSelected' | 'SurveyDocument';
+}
+
+/** Optional parts of `PutLandHttpRequest` that a replace carries over or adds. */
+export interface LandReplaceExtras {
+  readonly surveyId?: string | null;
+  readonly location?: LandLocationInput;
+  readonly reportedArea?: {
+    readonly originalValue: number;
+    readonly unit: string;
+    readonly sourceFileId: string;
+    readonly sourcePageNumber?: number | null;
+    readonly sourceReferenceText?: string | null;
+    readonly reviewStatus?: string;
+  };
+}
 export type LandEdge = z.infer<typeof landEdgeSchema>;
 export type RequirementsSnapshot = z.infer<typeof requirementsSchema>;
 export type RequirementsCatalogue = z.infer<typeof requirementsCatalogueSchema>;
@@ -902,12 +948,14 @@ export class CustomerApi {
     projectId: string,
     exterior: readonly { x: number; y: number }[],
     expectedCurrentLandRevisionId: string | null,
+    extras: LandReplaceExtras = {},
   ): Observable<LandGeometry> {
     return this.api.put(
       `api/v1/projects/${encodeURIComponent(projectId)}/land`,
       {
         exterior,
         expectedCurrentLandRevisionId,
+        ...extras,
       },
       landSchema,
       { contractId: CUSTOMER_CONTRACTS.landReplace.id },
