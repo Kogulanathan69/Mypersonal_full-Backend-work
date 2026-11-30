@@ -66,7 +66,7 @@ export const seedUsers = (): MockUser[] => [
     email: 'staff@demo.test',
     password: DEMO_PASSWORD,
     roles: ['STAFF'],
-    modules: ['PROJECTS', 'SYSTEM_POLICIES'],
+    modules: ['PROJECTS', 'REGULATORY_CONSTRAINTS', 'REQUIREMENT_CATALOGUE', 'SYSTEM_POLICIES'],
     mustChangePassword: false,
     fullName: null,
     isActive: true,

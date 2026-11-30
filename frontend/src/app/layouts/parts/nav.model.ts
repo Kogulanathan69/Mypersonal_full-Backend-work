@@ -6,6 +6,8 @@ export interface NavItem {
   readonly icon: IconName;
   /** Match the URL exactly (for index routes such as /admin). */
   readonly exact?: boolean;
+  /** Staff navigation: the module a staff member must hold to see this entry. */
+  readonly module?: string;
 }
 
 export interface NavGroup {
@@ -77,6 +79,67 @@ export const ADMIN_NAV: readonly NavGroup[] = [
     ],
   },
 ];
+
+/**
+ * Staff navigation. Module pages appear only for modules the staff member holds (from
+ * `GET /users/me/access`); the server still decides every request. Monitoring kinds follow the
+ * backend's module map: projects and generation jobs need PROJECTS, surveys SURVEYS, reports
+ * REPORTS and architect requests ARCHITECT_REQUESTS.
+ */
+export function buildStaffNav(modules: readonly string[]): readonly NavGroup[] {
+  const has = (m: string) => modules.includes(m);
+  const monitoring = (
+    [
+      { label: 'Projects', link: '/staff/monitoring/projects', icon: 'folder', module: 'PROJECTS' },
+      {
+        label: 'Generation jobs',
+        link: '/staff/monitoring/generation-jobs',
+        icon: 'sparkles',
+        module: 'PROJECTS',
+      },
+      {
+        label: 'Survey uploads',
+        link: '/staff/monitoring/surveys',
+        icon: 'file',
+        module: 'SURVEYS',
+      },
+      { label: 'Reports', link: '/staff/monitoring/reports', icon: 'download', module: 'REPORTS' },
+      {
+        label: 'Architect requests',
+        link: '/staff/monitoring/architect-requests',
+        icon: 'compass',
+        module: 'ARCHITECT_REQUESTS',
+      },
+    ] as NavItem[]
+  ).filter((i) => has(i.module ?? ''));
+  const reference: NavItem[] = [];
+  if (has('SYSTEM_POLICIES'))
+    reference.push({ label: 'Policies', link: '/staff/policies', icon: 'settings' });
+  if (has('REGULATORY_CONSTRAINTS')) {
+    reference.push({
+      label: 'Regulatory constraints',
+      link: '/staff/regulatory-constraints',
+      icon: 'shield',
+    });
+    reference.push({ label: 'Rule candidates', link: '/staff/rule-candidates', icon: 'file-text' });
+  }
+  const groups: NavGroup[] = [
+    {
+      label: 'Overview',
+      items: [{ label: 'Dashboard', link: '/staff', icon: 'grid', exact: true }],
+    },
+    {
+      label: 'Work',
+      items: [
+        { label: 'Tasks', link: '/staff/tasks', icon: 'check-circle' },
+        { label: 'Proposals', link: '/staff/proposals', icon: 'file-text' },
+      ],
+    },
+  ];
+  if (monitoring.length) groups.push({ label: 'Monitoring', items: monitoring });
+  if (reference.length) groups.push({ label: 'Reference data', items: reference });
+  return groups;
+}
 
 /** Public navigation. Section links scroll the Home Page; pages are routed. */
 export interface PublicNavItem {

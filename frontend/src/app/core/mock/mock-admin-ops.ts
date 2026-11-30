@@ -10,7 +10,7 @@ const text = (v: unknown): string => (typeof v === 'string' ? v : '');
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const POLICY_KEY = /^[a-z0-9][a-z0-9_.-]{2,63}$/;
 
-interface Proposal {
+export interface Proposal {
   proposalId: string;
   module: string;
   targetType: string;
@@ -27,7 +27,7 @@ interface Proposal {
   rowVersion: number;
 }
 
-interface Task {
+export interface Task {
   taskId: string;
   title: string;
   description: string | null;
@@ -41,7 +41,7 @@ interface Task {
   updatedAtUtc: string;
 }
 
-interface Note {
+export interface Note {
   noteId: string;
   taskId: string;
   authorId: string;
@@ -50,7 +50,7 @@ interface Note {
   createdAtUtc: string;
 }
 
-interface Policy {
+export interface Policy {
   key: string;
   valueJson: string;
   version: number;
@@ -63,7 +63,7 @@ const proposal = (n: number, over: Partial<Proposal>): Proposal => ({
   module: 'SYSTEM_POLICIES',
   targetType: 'SYSTEM_POLICY',
   targetKey: 'support.contact',
-  changeType: 'UPSERT',
+  changeType: 'UPDATE',
   baseVersion: 1,
   payloadJson: '{"email":"help@example.invalid"}',
   status: 'PENDING',
@@ -88,7 +88,7 @@ const seedProposals = (): Proposal[] => [
   }),
 ];
 
-const proposals: Proposal[] = seedProposals();
+export const proposals: Proposal[] = seedProposals();
 
 const task = (n: number, over: Partial<Task>): Task => ({
   taskId: `40000000-0000-4000-8000-00000000000${n}`,
@@ -105,7 +105,14 @@ const task = (n: number, over: Partial<Task>): Task => ({
   ...over,
 });
 
-const seedTasks = (): Task[] => [task(1, {}), task(2, { status: 'IN_PROGRESS', version: 2 })];
+const seedTasks = (): Task[] => [
+  task(1, {}),
+  task(2, {
+    status: 'IN_PROGRESS',
+    version: 2,
+    projectId: '20000000-0000-4000-8000-000000000001',
+  }),
+];
 const seedNotes = (): Note[] => [
   {
     noteId: '50000000-0000-4000-8000-000000000001',
@@ -117,9 +124,9 @@ const seedNotes = (): Note[] => [
   },
 ];
 
-const notes: Note[] = seedNotes();
+export const notes: Note[] = seedNotes();
 
-const tasks: Task[] = seedTasks();
+export const tasks: Task[] = seedTasks();
 
 const seedPolicies = (): Policy[] => [
   {
@@ -132,17 +139,17 @@ const seedPolicies = (): Policy[] => [
   { key: 'review.cadence', valueJson: '"weekly"', version: 3, updatedBy: null, updatedAtUtc: NOW },
 ];
 
-const policies: Policy[] = seedPolicies();
+export const policies: Policy[] = seedPolicies();
 
 /** Allowed task moves (develop `TaskStatuses.CanMove`). */
-const MOVES: Record<string, string[]> = {
+export const MOVES: Record<string, string[]> = {
   OPEN: ['IN_PROGRESS', 'ESCALATED', 'DONE', 'CANCELLED'],
   IN_PROGRESS: ['ESCALATED', 'DONE', 'CANCELLED'],
   ESCALATED: ['IN_PROGRESS', 'DONE', 'CANCELLED'],
 };
 
 let counter = 0;
-const id = (prefix: string): string =>
+export const id = (prefix: string): string =>
   `${prefix}0000000-0000-4000-8000-${String(900 + ++counter).padStart(12, '0')}`;
 
 /** Adds a PENDING proposal (used when a verified regulation is proposed for publication). */
@@ -162,6 +169,34 @@ export function addProposal(input: {
   });
   proposals.unshift(created);
   return created.proposalId;
+}
+
+/** An UPDATE or DELETE is stale when the policy is gone or its version moved; a CREATE when it exists. */
+function policyIsStale(p: Proposal): boolean {
+  if (p.targetType !== 'SYSTEM_POLICY') return false;
+  const current = policies.find((x) => x.key === p.targetKey);
+  return p.changeType === 'CREATE' ? !!current : !current || current.version !== p.baseVersion;
+}
+
+function applyPolicyProposal(p: Proposal, actor: string): void {
+  const index = policies.findIndex((x) => x.key === p.targetKey);
+  if (p.changeType === 'DELETE') {
+    if (index >= 0) policies.splice(index, 1);
+  } else if (p.changeType === 'CREATE') {
+    policies.push({
+      key: p.targetKey,
+      valueJson: p.payloadJson,
+      version: 1,
+      updatedBy: actor,
+      updatedAtUtc: new Date().toISOString(),
+    });
+  } else if (index >= 0) {
+    const current = policies[index]!;
+    current.valueJson = p.payloadJson;
+    current.version += 1;
+    current.updatedBy = actor;
+    current.updatedAtUtc = new Date().toISOString();
+  }
 }
 
 export const adminOpsHandler: MockHandler = ({ path, method, body, query, token }) => {
@@ -205,7 +240,7 @@ export const adminOpsHandler: MockHandler = ({ path, method, body, query, token 
         return problem(409, 'STALE_PROPOSAL_VERSION');
       if (found.proposedBy === caller.id) return problem(403, 'CANNOT_REVIEW_OWN_PROPOSAL');
       const approve = rest[2] === 'approve';
-      if (approve && found.targetKey === 'ui.stale.demo') {
+      if (approve && (found.targetKey === 'ui.stale.demo' || policyIsStale(found))) {
         found.status = 'STALE';
         found.rowVersion += 1;
         return problem(409, 'STALE_PROPOSAL');
@@ -215,13 +250,7 @@ export const adminOpsHandler: MockHandler = ({ path, method, body, query, token 
       found.reviewedBy = caller.id;
       found.reviewedAtUtc = new Date().toISOString();
       found.reviewNote = text(b['note']) || null;
-      if (approve && found.targetType === 'SYSTEM_POLICY') {
-        const policy = policies.find((p) => p.key === found.targetKey);
-        if (policy) {
-          policy.valueJson = found.payloadJson;
-          policy.version += 1;
-        }
-      }
+      if (approve && found.targetType === 'SYSTEM_POLICY') applyPolicyProposal(found, caller.id);
       return ok(found);
     }
   }

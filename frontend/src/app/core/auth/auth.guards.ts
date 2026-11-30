@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { CanMatchFn, Router, UrlSegment, UrlTree } from '@angular/router';
+import { CanActivateFn, CanMatchFn, Router, UrlSegment, UrlTree } from '@angular/router';
 import { Observable, catchError, map, of } from 'rxjs';
 import { AccessProfile, AccessService, CHANGE_PASSWORD_URL, HomeArea } from './access.service';
 import { PERMISSION_CHECKER } from './permission';
@@ -53,5 +53,19 @@ export function permissionGuard(permission: string): CanMatchFn {
   return () => {
     const allowed = inject(PERMISSION_CHECKER)(permission);
     return allowed ? true : inject(Router).createUrlTree(['/forbidden']);
+  };
+}
+
+/**
+ * Staff module pages: the signed-in user must hold one of the modules (from `/users/me/access`).
+ * Hiding the sidebar entry is not enough, so a typed URL is checked here too. The server still
+ * decides every request.
+ */
+export function moduleGuard(...modules: readonly string[]): CanActivateFn {
+  return () => {
+    const access = inject(AccessService);
+    return modules.some((m) => access.canView(m))
+      ? true
+      : inject(Router).createUrlTree(['/forbidden']);
   };
 }

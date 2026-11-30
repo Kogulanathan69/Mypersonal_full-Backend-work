@@ -9,7 +9,7 @@ import { ArchitectDashboardPage } from './architect/dashboard-page';
 import { ArchitectRequestPage } from './architect/request-page';
 import { ArchitectRequestsPage } from './architect/requests-page';
 import { StaffApi } from './staff/staff-api';
-import { StaffPage } from './staff/staff-page';
+import { StaffDashboardPage } from './staff/staff-dashboard-page';
 
 const denied = new AppError({ kind: 'forbidden', status: 403, message: 'Your account is not authorized for this workspace.' });
 
@@ -43,8 +43,8 @@ describe('privileged portal load failures', () => {
 
   it('shows an error instead of a blank staff workspace', async () => {
     TestBed.configureTestingModule({ providers: [{ provide: StaffApi, useValue: { dashboard: () => throwError(() => denied), tasks: () => of([]), proposals: () => of([]) } }] });
-    const fixture = TestBed.createComponent(StaffPage);
-    fixture.componentRef.setInput('section', 'overview'); fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
+    const fixture = TestBed.createComponent(StaffDashboardPage);
+    fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Access denied');
     expect(fixture.nativeElement.textContent).toContain(denied.message);
   });

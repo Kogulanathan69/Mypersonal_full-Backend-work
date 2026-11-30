@@ -4,7 +4,7 @@ import * as z from 'zod/mini';
 import { ApiClient } from '../../core/api/api-client';
 import { ADMIN_CONTRACTS } from './admin.contracts';
 
-const page = <T extends z.ZodMiniType>(item: T) =>
+export const page = <T extends z.ZodMiniType>(item: T) =>
   z.object({
     items: z.array(item),
     page: z.number(),
@@ -81,7 +81,7 @@ const temporaryPasswordSchema = z.object({
   mustChangePassword: z.boolean(),
 });
 
-const taskSchema = z.object({
+export const taskSchema = z.object({
   taskId: z.string(),
   title: z.string(),
   description: z.nullish(z.string()),
@@ -95,7 +95,7 @@ const taskSchema = z.object({
   updatedAtUtc: z.string(),
 });
 
-const proposalSchema = z.object({
+export const proposalSchema = z.object({
   proposalId: z.string(),
   module: z.string(),
   targetType: z.string(),
@@ -112,7 +112,7 @@ const proposalSchema = z.object({
   rowVersion: z.number(),
 });
 
-const taskNoteSchema = z.object({
+export const taskNoteSchema = z.object({
   noteId: z.string(),
   taskId: z.string(),
   authorId: z.string(),
@@ -121,7 +121,7 @@ const taskNoteSchema = z.object({
   createdAtUtc: z.string(),
 });
 
-const policySchema = z.object({
+export const policySchema = z.object({
   key: z.string(),
   valueJson: z.string(),
   version: z.number(),
@@ -147,7 +147,7 @@ const integritySchema = z.object({
   firstBrokenSequence: z.nullish(z.number()),
 });
 
-const monitorRowSchema = z.object({
+export const monitorRowSchema = z.object({
   id: z.string(),
   projectId: z.string(),
   status: z.string(),

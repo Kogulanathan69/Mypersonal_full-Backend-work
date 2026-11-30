@@ -156,3 +156,92 @@ test('has no automatically detectable WCAG A/AA violations: account detail with 
   const result = await new AxeBuilder({ page }).withTags(WCAG).analyze();
   expect(result.violations).toEqual([]);
 });
+
+/** Staff pages run against the mock build with the demo staff account (modules PROJECTS, SYSTEM_POLICIES, ...). */
+async function signInAsStaff(page: Page): Promise<void> {
+  await page.goto('/auth/sign-in');
+  test.skip((await page.getByText('Demo data').count()) === 0, 'Needs the mock build.');
+  await page.getByLabel('Email').fill('staff@demo.test');
+  await page.locator('bm-password-input input').fill('DemoPassword-12345');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/staff$/);
+}
+
+async function openStaffPage(page: Page, name: string): Promise<void> {
+  const link = page.getByRole('link', { name, exact: true });
+  if ((await link.count()) === 0)
+    await page.getByRole('button', { name: 'Open staff navigation' }).click();
+  await link.first().click();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Loading' })).toHaveCount(0);
+}
+
+const STAFF_PAGES: Record<string, string> = {
+  '/staff': 'Dashboard',
+  '/staff/tasks': 'Tasks',
+  '/staff/proposals': 'Proposals',
+  '/staff/monitoring/projects': 'Projects',
+  '/staff/policies': 'Policies',
+  '/staff/regulatory-constraints': 'Regulatory constraints',
+  '/staff/rule-candidates': 'Rule candidates',
+};
+
+for (const [route, name] of Object.entries(STAFF_PAGES)) {
+  test(`has no automatically detectable WCAG A/AA violations: ${route} (mock build, staff)`, async ({
+    page,
+  }) => {
+    await signInAsStaff(page);
+    if (route !== '/staff') await openStaffPage(page, name);
+    const result = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+    expect(result.violations).toEqual([]);
+  });
+}
+
+test('has no automatically detectable WCAG A/AA violations: staff task detail and proposal dialog (mock build, staff)', async ({
+  page,
+}) => {
+  await signInAsStaff(page);
+  await openStaffPage(page, 'Tasks');
+  await page.getByRole('link', { name: 'Review survey batch 2' }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Review survey batch 2' }),
+  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Project review' })).toBeVisible();
+  const detail = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  expect(detail.violations).toEqual([]);
+  await openStaffPage(page, 'Proposals');
+  await page.getByRole('button', { name: 'New proposal' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  const dialog = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  expect(dialog.violations).toEqual([]);
+});
+
+test('staff see only their modules in the sidebar and cannot open admin pages (mock build)', async ({
+  page,
+}) => {
+  await signInAsStaff(page);
+  if ((await page.getByRole('link', { name: 'Tasks', exact: true }).count()) === 0)
+    await page.getByRole('button', { name: 'Open staff navigation' }).click();
+  const names = await page
+    .getByRole('navigation', { name: 'Staff' })
+    .first()
+    .getByRole('link')
+    .allInnerTexts();
+  expect(names.map((n) => n.trim())).toEqual([
+    'Dashboard',
+    'Tasks',
+    'Proposals',
+    'Projects',
+    'Generation jobs',
+    'Policies',
+    'Regulatory constraints',
+    'Rule candidates',
+  ]);
+  for (const forbidden of ['Accounts', 'Customers', 'Staff', 'Audit log'])
+    expect(names.map((n) => n.trim())).not.toContain(forbidden);
+  await page.evaluate(() => {
+    history.pushState({}, '', '/admin');
+    dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await expect(page).toHaveURL(/\/forbidden$/);
+});

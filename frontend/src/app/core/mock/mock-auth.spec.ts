@@ -66,7 +66,12 @@ describe('mock backend (demo data)', () => {
   it('gives staff only their assigned modules and admins all nine', async () => {
     await login('staff@demo.test');
     const staff = await firstValueFrom(TestBed.inject(AccessService).load());
-    expect(staff.modules).toEqual(['PROJECTS', 'SYSTEM_POLICIES']);
+    expect(staff.modules).toEqual([
+      'PROJECTS',
+      'REGULATORY_CONSTRAINTS',
+      'REQUIREMENT_CATALOGUE',
+      'SYSTEM_POLICIES',
+    ]);
     await login('admin@demo.test');
     const admin = await firstValueFrom(TestBed.inject(AccessService).load());
     expect(admin.modules).toHaveLength(9);

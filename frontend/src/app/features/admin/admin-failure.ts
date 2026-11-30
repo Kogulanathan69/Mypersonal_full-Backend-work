@@ -142,6 +142,58 @@ const KNOWN: Readonly<Record<string, Omit<FailureView, 'reloadable'> & { reloada
       message: 'Cite the qualified review that verified this rule.',
     },
     REASON_REQUIRED: { heading: 'A reason is required', message: 'Explain the decision.' },
+    TARGET_TYPE_UNSUPPORTED: {
+      heading: 'Not available for your modules',
+      message: 'You cannot propose changes to that kind of record with your assigned modules.',
+    },
+    CHANGE_TYPE_INVALID: {
+      heading: 'That kind of change is not supported',
+      message: 'Choose create, update or delete. Catalogue drafts can only be created.',
+    },
+    TARGET_KEY_INVALID: {
+      heading: 'Invalid key',
+      message: 'The key is required and must be 128 characters or fewer.',
+    },
+    BASE_VERSION_REQUIRED: {
+      heading: 'The version is required',
+      message: 'An update or a delete must say which version it is based on.',
+    },
+    PAYLOAD_INVALID: {
+      heading: 'Invalid proposed value',
+      message: 'The proposed value must be valid JSON within the size limit.',
+    },
+    POLICY_VALUE_TOO_LARGE: { heading: 'Value too large', message: 'Shorten the proposed value.' },
+    CONSTRAINT_KEY_INVALID: {
+      heading: 'Invalid constraint key',
+      message:
+        'Use 3 to 128 lowercase letters, digits, dots, dashes or underscores, starting with a letter or digit.',
+    },
+    CONSTRAINT_DOCUMENT_INVALID: {
+      heading: 'Invalid constraint document',
+      message: 'The document does not match the constraint set format.',
+    },
+    CONSTRAINT_PAYLOAD_TOO_LARGE: {
+      heading: 'Document too large',
+      message: 'Shorten the document.',
+    },
+    TASK_NOT_ACTIVE: {
+      heading: 'The task is finished',
+      message: 'Only open, in-progress or escalated tasks allow a project review.',
+      reloadable: true,
+    },
+    TASK_HAS_NO_PROJECT: {
+      heading: 'No project on this task',
+      message: 'This task is not linked to a project.',
+    },
+    PURPOSE_REQUIRED: {
+      heading: 'A purpose is required',
+      message: 'Say why you are reviewing this project. It is recorded in the audit log.',
+    },
+    NOTE_INVALID: {
+      heading: 'Check the note',
+      message: 'A note is required and must be 2000 characters or fewer.',
+    },
+    NOTE_TOO_LONG: { heading: 'Note too long', message: 'Shorten the note.' },
     POLICY_KEY_INVALID: {
       heading: 'Invalid policy key',
       message:

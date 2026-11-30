@@ -94,7 +94,7 @@ const seedArchitects = (): Architect[] => [
 const architects: Architect[] = seedArchitects();
 
 // ---- regulations
-interface Candidate {
+export interface Candidate {
   id: string;
   jobId: string;
   ruleKey: string;
@@ -239,7 +239,7 @@ const seedCandidates = (): Candidate[] => [
   }),
 ];
 
-const candidates: Candidate[] = seedCandidates();
+export const candidates: Candidate[] = seedCandidates();
 
 const summaryOf = (jobId: string) => {
   const list = candidates.filter((c) => c.jobId === jobId);
@@ -521,7 +521,7 @@ export const adminReferenceHandler: MockHandler = ({ path, method, body, query, 
         if (!key || !version) return problem(422, 'VALIDATION_FAILED');
         const proposalId = addProposal({
           module: 'REGULATORY_CONSTRAINTS',
-          targetType: 'REGULATORY_CONSTRAINT',
+          targetType: 'REGULATORY_CONSTRAINTS',
           targetKey: key,
           changeType: 'CREATE',
           payloadJson: JSON.stringify({ ruleSetVersion: version, ruleKey: found.ruleKey }),

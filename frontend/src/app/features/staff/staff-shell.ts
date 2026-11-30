@@ -1,2 +1,42 @@
-import{ChangeDetectionStrategy,Component,inject}from'@angular/core';import{Router,RouterLink,RouterLinkActive,RouterOutlet}from'@angular/router';import{take}from'rxjs';import{AUTH_API}from'../../core/auth/auth-api';import{BrandLogo}from'../../layouts/parts/brand-logo';import{SkipLink}from'../../layouts/parts/skip-link';import{Button}from'../../shared/ui/button/button';
-@Component({selector:'bm-staff-shell',imports:[RouterOutlet,RouterLink,RouterLinkActive,BrandLogo,SkipLink,Button],changeDetection:ChangeDetectionStrategy.OnPush,template:`<bm-skip-link/><header class="sticky top-0 z-30 border-b border-border bg-bg-deep/95"><div class="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 sm:px-6"><bm-brand-logo link="/staff" [showTagline]="false"/><span class="border-l border-border pl-4 text-xs font-semibold uppercase tracking-[.18em] text-accent">Staff</span><nav class="ml-auto flex items-center gap-1" aria-label="Staff"><a routerLink="/staff" [routerLinkActiveOptions]="{exact:true}" routerLinkActive="text-text" class="px-3 py-2 text-sm text-muted">Overview</a><a routerLink="/staff/tasks" routerLinkActive="text-text" class="px-3 py-2 text-sm text-muted">Tasks</a><a routerLink="/staff/proposals" routerLinkActive="text-text" class="px-3 py-2 text-sm text-muted">Proposals</a><button bmButton variant="ghost" size="sm" type="button" (click)="signOut()">Sign out</button></nav></div></header><main id="main-content" class="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6"><router-outlet/></main>`})export class StaffShell{private readonly auth=inject(AUTH_API);private readonly router=inject(Router);protected signOut(){this.auth.signOut().pipe(take(1)).subscribe({next:()=>void this.router.navigate(['/auth/sign-in']),error:()=>void this.router.navigate(['/auth/sign-in'])});}}
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { take } from 'rxjs';
+import { AccessService } from '../../core/auth/access.service';
+import { AUTH_API } from '../../core/auth/auth-api';
+import { SessionStore } from '../../core/auth/session.store';
+import { AdminLayout } from '../../layouts/admin-layout/admin-layout';
+import { buildStaffNav } from '../../layouts/parts/nav.model';
+
+/**
+ * Staff portal shell. The sidebar lists only the modules the staff member holds (from
+ * `GET /users/me/access`); the area itself is guarded by `roleGuard('STAFF')` and the server decides
+ * every request.
+ */
+@Component({
+  selector: 'bm-staff-shell',
+  imports: [AdminLayout],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<bm-admin-layout
+    portal="Staff"
+    homeLink="/staff"
+    [nav]="nav()"
+    [userName]="session.user()?.displayName ?? null"
+    [role]="roleLabel"
+    (signOut)="signOut()"
+  />`,
+})
+export class StaffShell {
+  protected readonly session = inject(SessionStore);
+  private readonly access = inject(AccessService);
+  private readonly auth = inject(AUTH_API);
+  private readonly router = inject(Router);
+
+  /** Bound as an input so it is not a DOM `role` attribute. */
+  protected readonly roleLabel = 'Staff';
+  protected readonly nav = computed(() => buildStaffNav(this.access.modules()));
+
+  protected signOut(): void {
+    const toSignIn = () => void this.router.navigate(['/auth/sign-in']);
+    this.auth.signOut().pipe(take(1)).subscribe({ next: toSignIn, error: toSignIn });
+  }
+}

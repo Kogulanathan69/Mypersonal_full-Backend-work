@@ -65,7 +65,7 @@ export const proposal = (over: Partial<AdminProposal> = {}): AdminProposal => ({
   module: 'SYSTEM_POLICIES',
   targetType: 'SYSTEM_POLICY',
   targetKey: 'support.contact',
-  changeType: 'UPSERT',
+  changeType: 'UPDATE',
   baseVersion: 1,
   payloadJson: '{"email":"help@example.invalid"}',
   status: 'PENDING',

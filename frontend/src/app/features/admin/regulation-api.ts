@@ -30,7 +30,7 @@ const jobSchema = z.object({
 });
 const jobsSchema = z.object({ jobs: z.array(jobSchema) });
 
-const candidateSchema = z.object({
+export const candidateSchema = z.object({
   id: z.string(),
   jobId: z.string(),
   ruleKey: z.string(),
