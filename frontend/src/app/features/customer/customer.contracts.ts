@@ -125,6 +125,9 @@ export const CUSTOMER_CONTRACTS = {
   landGet: declareContract({
     id: 'customer.land.get', ...verified, method: 'GET', path: '/api/v1/projects/{projectId}/land',
   }),
+  landReplace: declareContract({
+    id: 'customer.land.replace', ...verified, method: 'PUT', path: '/api/v1/projects/{projectId}/land',
+  }),
   landEdges: declareContract({
     id: 'customer.land.edges', ...verified, method: 'GET', path: '/api/v1/projects/{projectId}/land/edges',
   }),
@@ -138,6 +141,7 @@ export const CUSTOMER_CONTRACTS = {
     id: 'customer.land.confirm', ...verified, method: 'POST', path: '/api/v1/projects/{projectId}/land/confirm',
   }),
   requirementsGet: declareContract({ id: 'customer.requirements.get', ...verified, method: 'GET', path: '/api/v1/projects/{id}/requirements' }),
+  requirementsCatalogue: declareContract({ id: 'customer.requirements.catalogue', ...verified, method: 'GET', path: '/api/v1/projects/{id}/requirements/catalogue' }),
   requirementsSave: declareContract({ id: 'customer.requirements.save', ...verified, method: 'PUT', path: '/api/v1/projects/{id}/requirements' }),
   generationCreate: declareContract({ id: 'customer.generation.create', ...verified, method: 'POST', path: '/api/v1/projects/{projectId}/generation-jobs' }),
   generationGet: declareContract({ id: 'customer.generation.get', ...verified, method: 'GET', path: '/api/v1/projects/{projectId}/generation-jobs/{jobId}' }),

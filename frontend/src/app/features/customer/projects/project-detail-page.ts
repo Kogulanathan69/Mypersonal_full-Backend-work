@@ -63,8 +63,10 @@ import { CustomerApi, ProjectLifecycle, ProjectSummary } from '../customer-api';
               <h3 class="font-medium text-text">Next actions</h3>
               @if (flow.nextActions.length === 0) { <p class="mt-3 text-sm text-muted">No next actions were returned.</p> }
               @else {
-                <ul class="mt-3 list-disc space-y-2 pl-5 text-sm text-muted">
-                  @for (action of flow.nextActions; track action) { <li>{{ action }}</li> }
+                <ul class="mt-3 space-y-2 text-sm">
+                  @for (action of flow.nextActions; track action) {
+                    <li>@if (actionLink(action); as item) { <a data-lifecycle-action [routerLink]="['/app/projects', item.id, item.segment]">{{ item.label }}</a> } @else { <span class="text-muted">{{ action }}</span> }</li>
+                  }
                 </ul>
               }
               @if (staleCount(flow) > 0) { <p class="mt-5 text-sm text-warning">{{ staleCount(flow) }} superseded or stale project records need review.</p> }
@@ -98,5 +100,18 @@ export class ProjectDetailPage {
 
   protected staleCount(lifecycle: ProjectLifecycle): number {
     return Object.values(lifecycle.stale).reduce((total, count) => total + count, 0);
+  }
+
+  protected actionLink(action: string): { id: string; segment: string; label: string } | null {
+    const actions: Record<string, { segment: string; label: string }> = {
+      UPLOAD_SURVEY: { segment: 'survey', label: 'Open survey workspace' },
+      CONFIRM_LAND: { segment: 'land', label: 'Open land workspace' },
+      SAVE_REQUIREMENTS: { segment: 'requirements', label: 'Open requirements workspace' },
+      GENERATE_LAYOUTS: { segment: 'generation', label: 'Open layout generation' },
+      CREATE_REPORT: { segment: 'reports', label: 'Open project reports' },
+      REQUEST_ARCHITECT_REVIEW: { segment: 'review', label: 'Open architect review' },
+    };
+    const item = actions[action];
+    return item ? { id: this.id(), ...item } : null;
   }
 }

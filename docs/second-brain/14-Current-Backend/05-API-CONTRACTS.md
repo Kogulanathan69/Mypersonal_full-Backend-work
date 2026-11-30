@@ -24,6 +24,8 @@ Public C# base prefix `/api/v1` proposed, align with actual existing routes befo
 | M3 | POST /projects/{id}/plans/{planId}/ai-edit/proposals | Propose only, base revision |
 | M3 | POST/GET /projects/{id}/plans/{planId}/versions; GET same + /{versionId} | Atomic save; list/retrieve immutable versions |
 | M3 | POST /projects/{id}/plans/{planId}/confirm | Explicit acknowledge exact validated version |
+| M5 | GET /projects/{id}/requirements/catalogue | Owner-scoped currently applicable product catalogue; no-store; no client-supplied owner |
+| M5 | GET/PUT /projects/{id}/requirements | Read current immutable revision; create with expectedRevisionId null; replace with exact current revision ID |
 | M5 | POST /projects/{id}/reports; GET same + /{reportId}/download | Snapshot/report artifact owner check |
 | M5 | POST /projects/{id}/architect-requests; GET same + /{requestId}; POST same + /{requestId}/withdraw | Consent, truthful status, permitted transition |
 | M4 | GET /health; GET /health/ready | Process liveness versus dependency readiness |

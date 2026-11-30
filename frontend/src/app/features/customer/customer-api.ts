@@ -137,10 +137,20 @@ const landEdgesSchema = z.object({
   edges: z.optional(z.nullable(z.array(landEdgeSchema))), roadFrontageEdges: z.optional(z.number()),
   unassignedEdges: z.optional(z.number()), reviewComplete: z.optional(z.boolean()), notice: z.optional(z.nullable(z.string())),
 });
+const countBoundsSchema = z.object({ minimum: z.number(), maximum: z.number() });
+export const requirementsCatalogueSchema = z.object({
+  version: z.string(), schemaVersion: z.string(), floorCountBounds: countBoundsSchema,
+  rooms: z.array(z.object({ roomType: z.string(), bounds: countBoundsSchema, required: z.boolean() })),
+  additionalSpaces: z.array(z.object({ option: z.string(), allowsOtherText: z.boolean(), otherTextMaximumLength: z.nullable(z.number()) })),
+  relationships: z.array(z.object({ kind: z.string(), directed: z.boolean(), allowsSelfReference: z.boolean() })),
+  designMethods: z.array(z.string()), designMethodPolicyAvailable: z.boolean(), designMethodRequired: z.boolean(),
+});
+const additionalSpaceSchema = z.object({ option: z.string(), otherText: z.nullable(z.string()) });
+const relationshipSchema = z.object({ kind: z.string(), sourceRoomType: z.string(), targetRoomType: z.string() });
 const requirementsSchema = z.object({
   revisionId: z.string(), projectId: z.string(), revisionNumber: z.number(), schemaVersion: z.string(), catalogueVersion: z.string(),
   floorCount: z.number(), groundFloorRooms: z.array(z.object({ count: z.number(), roomType: z.string() })),
-  additionalSpaces: z.array(z.unknown()), relationships: z.array(z.unknown()), designMethod: z.nullable(z.unknown()), createdAtUtc: z.string(),
+  additionalSpaces: z.array(additionalSpaceSchema), relationships: z.array(relationshipSchema), designMethod: z.nullable(z.string()), createdAtUtc: z.string(),
 });
 export const requirementsResponseSchema = z.nullable(requirementsSchema);
 const planPointSchema = z.object({ x: z.number(), y: z.number() });
@@ -162,16 +172,16 @@ const generationJobSchema = z.object({
   jobId: z.string(), projectId: z.string(), status: z.string(), outcome: z.string(), reasonCode: z.nullable(z.unknown()), algorithmVersion: z.string(), evidenceMode: z.string(), evidencePackId: z.nullable(z.unknown()), seed: z.number(), landRevisionId: z.string(), requirementsRevisionId: z.string(), createdAtUtc: z.string(), completedAtUtc: z.string(), diagnostics: z.array(z.object({ code: z.string(), severity: z.string(), message: z.string() })), notice: z.string(), candidates: z.array(candidateSchema),
 });
 const selectedPlanSchema = z.object({ planId: z.string(), projectId: z.string(), revisionId: z.string(), versionNumber: z.number(), geometryHash: z.string(), landRevisionId: z.string(), requirementsRevisionId: z.string(), validation: z.object({ validationId: z.string(), validatorVersion: z.string(), geometryHash: z.string(), geometryValid: z.boolean(), requirementsMatch: z.boolean(), regulatoryEvidenceStatus: z.string(), hasBlockingIssues: z.boolean(), validatedAtUtc: z.string() }), createdAtUtc: z.string(), changeSummary: z.string(), notice: z.string() });
+const confirmationSchema=z.object({confirmationId:z.string(),projectId:z.string(),planId:z.string(),confirmedRevisionId:z.string(),geometryHash:z.string(),validationId:z.string(),confirmedAtUtc:z.string(),warningAcknowledgement:z.boolean(),publication:z.string(),notice:z.string()});
 const planSchema = z.object({
   planId:z.string(),projectId:z.string(),revisionId:z.string(),versionNumber:z.number(),geometryHash:z.string(),landRevisionId:z.string(),requirementsRevisionId:z.string(),geometry:planGeometrySchema,
   validation:z.object({validationId:z.string(),validatorVersion:z.string(),geometryHash:z.string(),geometryValid:z.boolean(),requirementsMatch:z.boolean(),regulatoryEvidenceStatus:z.string(),hasBlockingIssues:z.boolean(),validatedAtUtc:z.string()}),
-  confirmation:z.nullable(z.unknown()),createdAtUtc:z.string(),changeSummary:z.nullable(z.string()),notice:z.string(),
+  confirmation:z.nullable(confirmationSchema),createdAtUtc:z.string(),changeSummary:z.nullable(z.string()),notice:z.string(),
 });
 const editCandidateSchema=z.object({baseRevisionId:z.string(),candidateGeometry:planGeometrySchema,candidateId:z.string(),createdAtUtc:z.string(),diagnostics:z.array(z.unknown()),expiresAtUtc:z.string(),geometryHash:z.string(),planId:z.string(),projectId:z.string(),validation:z.object({geometryHash:z.string(),geometryValid:z.boolean(),hasBlockingIssues:z.boolean(),regulatoryEvidenceStatus:z.string(),requirementsMatch:z.boolean(),validatedAtUtc:z.string(),validationId:z.string(),validatorVersion:z.string()})});
 const candidateResultSchema=z.object({candidateId:z.string(),planId:z.string(),projectId:z.string(),status:z.string(),revision:z.nullable(z.unknown())});
 const revisionSchema=z.object({changeSummary:z.nullable(z.string()),createdAtUtc:z.string(),createdBy:z.string(),geometryHash:z.string(),geometrySchemaVersion:z.string(),landRevisionId:z.string(),parentRevisionId:z.nullable(z.string()),requirementsRevisionId:z.string(),revisionId:z.string(),validationId:z.string(),versionNumber:z.number()});
 const revisionListSchema=z.object({nextCursor:z.nullable(z.unknown()),revisions:z.array(revisionSchema)});
-const confirmationSchema=z.object({confirmationId:z.string(),projectId:z.string(),planId:z.string(),confirmedRevisionId:z.string(),geometryHash:z.string(),validationId:z.string(),confirmedAtUtc:z.string(),warningAcknowledgement:z.boolean(),publication:z.string(),notice:z.string()});
 const reportsSchema=z.object({reports:z.array(z.object({reportId:z.string(),status:z.string(),planId:z.string(),planRevisionId:z.string(),confirmationId:z.string(),requestedAtUtc:z.string(),completedAtUtc:z.string(),failureCode:z.nullable(z.unknown())}))});
 const reportCreateSchema=z.object({reportId:z.string(),projectId:z.string(),status:z.string(),stateVersion:z.number(),existing:z.boolean(),notice:z.string()});
 const architectsSchema=z.object({architects:z.array(z.object({displayName:z.string(),recipientId:z.string(),verificationStatus:z.string()})),notice:z.string()});
@@ -194,7 +204,8 @@ export interface SurveyReviewDecision { readonly measurementIndex: number; reado
 export type LandGeometry = z.infer<typeof landSchema>;
 export type LandEdge = z.infer<typeof landEdgeSchema>;
 export type RequirementsSnapshot = z.infer<typeof requirementsSchema>;
-export interface SaveRequirementsInput { readonly expectedRevisionId: string | null; readonly catalogueVersion: string; readonly floorCount: number; readonly groundFloorRooms: readonly { count: number; roomType: string }[]; readonly additionalSpaces: readonly unknown[]; readonly relationships: readonly { kind: string; sourceRoomType: string; targetRoomType: string }[]; readonly designMethod: string | null; }
+export type RequirementsCatalogue = z.infer<typeof requirementsCatalogueSchema>;
+export interface SaveRequirementsInput { readonly expectedRevisionId: string | null; readonly catalogueVersion: string; readonly floorCount: number; readonly groundFloorRooms: readonly { count: number; roomType: string }[]; readonly additionalSpaces: readonly { option: string; otherText: string | null }[]; readonly relationships: readonly { kind: string; sourceRoomType: string; targetRoomType: string }[]; readonly designMethod: string | null; }
 export type GenerationJob = z.infer<typeof generationJobSchema>;
 export type LayoutCandidate = z.infer<typeof candidateSchema>;
 export type ProjectPlan = z.infer<typeof planSchema>;
@@ -415,6 +426,12 @@ export class CustomerApi {
     return this.api.get(`api/v1/projects/${encodeURIComponent(projectId)}/land`, landResponseSchema, { contractId: CUSTOMER_CONTRACTS.landGet.id });
   }
 
+  replaceLand(projectId: string, exterior: readonly { x: number; y: number }[], expectedCurrentLandRevisionId: string | null): Observable<LandGeometry> {
+    return this.api.put(`api/v1/projects/${encodeURIComponent(projectId)}/land`, {
+      exterior, expectedCurrentLandRevisionId,
+    }, landSchema, { contractId: CUSTOMER_CONTRACTS.landReplace.id });
+  }
+
   getLandEdges(projectId: string): Observable<readonly LandEdge[]> {
     return this.api.get(`api/v1/projects/${encodeURIComponent(projectId)}/land/edges`, landEdgesSchema, { contractId: CUSTOMER_CONTRACTS.landEdges.id })
       .pipe(map((result) => result.edges ?? []));
@@ -432,6 +449,10 @@ export class CustomerApi {
 
   getRequirements(projectId: string): Observable<RequirementsSnapshot | null> {
     return this.api.get(`api/v1/projects/${encodeURIComponent(projectId)}/requirements`, requirementsResponseSchema, { contractId: CUSTOMER_CONTRACTS.requirementsGet.id });
+  }
+
+  getRequirementsCatalogue(projectId: string): Observable<RequirementsCatalogue> {
+    return this.api.get(`api/v1/projects/${encodeURIComponent(projectId)}/requirements/catalogue`, requirementsCatalogueSchema, { contractId: CUSTOMER_CONTRACTS.requirementsCatalogue.id });
   }
 
   saveRequirements(projectId: string, input: SaveRequirementsInput): Observable<RequirementsSnapshot> {

@@ -73,7 +73,7 @@ import { authAlert } from './auth-messages';
           label="Password"
           [control]="form.controls.password"
           [required]="true"
-          hint="At least 8 characters with a letter and a number."
+          hint="15 to 128 characters."
         >
           <bm-password-input
             formControlName="password"

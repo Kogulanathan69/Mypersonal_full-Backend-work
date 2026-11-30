@@ -60,7 +60,7 @@ import { AccountSession, CustomerApi, CustomerProfile, SecurityEvent, SecuritySt
           @if (passwordSubmit.error(); as error) { <bm-form-alert class="mt-5" tone="error" heading="Password not changed" [message]="error.message" /> }
           <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" class="mt-6 flex flex-col gap-5" novalidate>
             <bm-form-field label="Current password" [control]="passwordForm.controls.currentPassword" [required]="true"><bm-password-input formControlName="currentPassword" autocomplete="current-password" /></bm-form-field>
-            <bm-form-field label="New password" [control]="passwordForm.controls.newPassword" [required]="true" hint="At least 8 characters with a letter and a number."><bm-password-input formControlName="newPassword" autocomplete="new-password" [showStrength]="true" /></bm-form-field>
+            <bm-form-field label="New password" [control]="passwordForm.controls.newPassword" [required]="true" hint="15 to 128 characters."><bm-password-input formControlName="newPassword" autocomplete="new-password" [showStrength]="true" /></bm-form-field>
             <bm-form-field label="Confirm new password" [control]="passwordForm.controls.confirmPassword" [required]="true"><bm-password-input formControlName="confirmPassword" autocomplete="new-password" /></bm-form-field>
             <button bmButton type="submit" [loading]="passwordSubmit.pending()">Change password</button>
           </form>

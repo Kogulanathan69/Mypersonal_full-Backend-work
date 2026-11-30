@@ -133,4 +133,31 @@ test.describe('INT-001–INT-015 live integration repairs', () => {
     expect(Array.isArray(((await events.json()) as { items: unknown[] }).items)).toBe(true);
     expect((await request.get(`${liveApi}/api/v1/notifications`, { headers })).status()).toBe(200);
   });
+
+  test('creates, validates and reloads a first customer-entered land revision', async ({ request }) => {
+    const suffix = crypto.randomUUID().replaceAll('-', '');
+    const email = `integration-land-${suffix}@example.invalid`;
+    const password = `Bm!${suffix.slice(0, 16)}9a`;
+    expect((await request.post(`${liveApi}/api/v1/auth/register`, { data: { email, password } })).status()).toBe(201);
+    const login = await request.post(`${liveApi}/api/v1/auth/login`, { data: { email, password } });
+    expect(login.status()).toBe(200);
+    const token = ((await login.json()) as { accessToken: string }).accessToken;
+    const headers = { Authorization: `Bearer ${token}` };
+    const created = await request.post(`${liveApi}/api/v1/projects`, { headers, data: { name: `Land workflow ${suffix.slice(0, 8)}`, projectType: 'NewBuild', locationReference: 'Customer-entered local coordinates' } });
+    expect(created.status()).toBe(201);
+    const projectId = ((await created.json()) as { id: string }).id;
+    const exterior = [{ x: 0, y: 0 }, { x: 20, y: 0 }, { x: 20, y: 30 }, { x: 0, y: 30 }];
+
+    const validation = await request.post(`${liveApi}/api/v1/projects/${projectId}/land/validate`, { headers, data: { exterior } });
+    expect(validation.status()).toBe(200);
+    expect(await validation.json()).toMatchObject({ valid: true, areaM2: 600, edgeCount: 4, persisted: false });
+
+    const saved = await request.put(`${liveApi}/api/v1/projects/${projectId}/land`, { headers, data: { exterior, expectedCurrentLandRevisionId: null } });
+    expect(saved.status()).toBe(201);
+    const revision = await saved.json() as { landRevisionId: string; revisionNumber: number; areaM2: number; surveyId: string | null };
+    expect(revision).toMatchObject({ revisionNumber: 1, areaM2: 600, surveyId: null });
+    const reloaded = await request.get(`${liveApi}/api/v1/projects/${projectId}/land`, { headers });
+    expect(reloaded.status()).toBe(200);
+    expect(await reloaded.json()).toMatchObject({ landRevisionId: revision.landRevisionId, areaM2: 600 });
+  });
 });
