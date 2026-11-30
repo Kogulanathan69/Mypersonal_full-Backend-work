@@ -34,7 +34,7 @@ export const CUSTOMER_ACCOUNT_NAV: readonly NavItem[] = [
   { label: 'Notifications', link: '/app/notifications', icon: 'bell' },
 ];
 
-/** Admin navigation. Entries are added as their pages are built (proposals, policies, catalogue, architects, regulations follow). */
+/** Admin navigation. Entries are added as their pages are built (catalogue, architects and regulations follow). */
 export const ADMIN_NAV: readonly NavGroup[] = [
   { label: 'Overview', items: [{ label: 'Dashboard', link: '/admin', icon: 'grid', exact: true }] },
   {
@@ -45,7 +45,13 @@ export const ADMIN_NAV: readonly NavGroup[] = [
       { label: 'Staff', link: '/admin/staff', icon: 'shield' },
     ],
   },
-  { label: 'Work', items: [{ label: 'Tasks', link: '/admin/tasks', icon: 'check-circle' }] },
+  {
+    label: 'Work',
+    items: [
+      { label: 'Proposals', link: '/admin/proposals', icon: 'file-text' },
+      { label: 'Tasks', link: '/admin/tasks', icon: 'check-circle' },
+    ],
+  },
   {
     label: 'Monitoring',
     items: [
@@ -60,7 +66,13 @@ export const ADMIN_NAV: readonly NavGroup[] = [
       },
     ],
   },
-  { label: 'System', items: [{ label: 'Audit log', link: '/admin/audit', icon: 'server' }] },
+  {
+    label: 'System',
+    items: [
+      { label: 'Policies', link: '/admin/policies', icon: 'settings' },
+      { label: 'Audit log', link: '/admin/audit', icon: 'server' },
+    ],
+  },
 ];
 
 /** Public navigation. Section links scroll the Home Page; pages are routed. */

@@ -22,7 +22,26 @@ export const ADMIN_ROUTES: Routes = [
     title: 'Staff',
     loadComponent: () => import('./staff-page').then((m) => m.AdminStaffPage),
   },
-  { path: 'tasks', title: 'Tasks', loadComponent: page, data: { section: 'tasks' } },
+  {
+    path: 'proposals',
+    title: 'Proposals',
+    loadComponent: () => import('./proposals-page').then((m) => m.AdminProposalsPage),
+  },
+  {
+    path: 'tasks',
+    title: 'Tasks',
+    loadComponent: () => import('./tasks-page').then((m) => m.AdminTasksPage),
+  },
+  {
+    path: 'tasks/:taskId',
+    title: 'Task',
+    loadComponent: () => import('./task-detail-page').then((m) => m.AdminTaskDetailPage),
+  },
+  {
+    path: 'policies',
+    title: 'Policies',
+    loadComponent: () => import('./policies-page').then((m) => m.AdminPoliciesPage),
+  },
   { path: 'audit', title: 'Audit log', loadComponent: page, data: { section: 'audit' } },
   {
     path: 'monitoring/:kind',

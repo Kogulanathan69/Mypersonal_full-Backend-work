@@ -1,7 +1,7 @@
 import { MockHandler, MockReply, ok, problem, registerMockHandlers } from './mock-backend';
 import { ALL_MODULES, MOCK_USERS, MockUser, endSessions, mockUserFor } from './mock-auth';
 
-/** Demo admin API (slice 3: dashboard, accounts, staff; read-only tasks, audit and monitoring). */
+/** Demo admin API: accounts, staff, audit and monitoring. Proposals, tasks and policies are in mock-admin-ops. */
 
 const MONITORING_KINDS = [
   'projects',
@@ -36,7 +36,7 @@ const staffSummary = (u: MockUser) => ({
   createdAtUtc: u.createdAtUtc,
 });
 
-function paged<T>(items: T[], query: URLSearchParams): MockReply {
+export function paged<T>(items: T[], query: URLSearchParams): MockReply {
   const page = Math.max(1, Number(query.get('page')) || 1);
   const pageSize = Math.min(100, Math.max(1, Number(query.get('pageSize')) || 25));
   return ok({
@@ -61,33 +61,25 @@ function filterAccounts(users: MockUser[], query: URLSearchParams): MockUser[] {
   return out;
 }
 
-export const adminHandler: MockHandler = ({ path, method, body, query, token }) => {
-  if (!path.startsWith('admin/')) return null;
+/** The signed-in ADMIN, or the error reply (401, password change pending, or 403 PERMISSION_DENIED). */
+export function requireAdmin(token: string | null): MockUser | MockReply {
   const caller = mockUserFor(token);
   if (!caller) return problem(401, 'UNAUTHENTICATED');
   if (caller.mustChangePassword) return problem(403, 'PASSWORD_CHANGE_REQUIRED');
   if (!caller.roles.includes('ADMIN')) return problem(403, 'PERMISSION_DENIED');
+  return caller;
+}
+
+export const adminHandler: MockHandler = ({ path, method, body, query, token }) => {
+  if (!path.startsWith('admin/')) return null;
+  const caller = requireAdmin(token);
+  if ('status' in caller) return caller;
   const b = (body ?? {}) as Record<string, unknown>;
   const rest = path.slice('admin/'.length).split('/');
   const target = (id: string | undefined) => MOCK_USERS.find((u) => u.id === id);
 
   if (method === 'GET' && path === 'admin/modules')
     return ok({ roles: ['ADMIN', 'ARCHITECT', 'STAFF'], modules: [...ALL_MODULES].sort() });
-
-  if (method === 'GET' && path === 'admin/dashboard') {
-    return ok({
-      customers: MOCK_USERS.filter(isHome).length,
-      staff: MOCK_USERS.filter((u) => u.roles.includes('STAFF')).length,
-      admins: MOCK_USERS.filter((u) => u.roles.includes('ADMIN')).length,
-      projects: 6,
-      surveysByStatus: { ACCEPTED: 3, PENDING: 1 },
-      generationJobsByStatus: { SUCCEEDED: 2 },
-      reportsByStatus: { READY: 1 },
-      architectRequestsByStatus: {},
-      pendingProposals: 0,
-      openTasks: 0,
-    });
-  }
 
   if (method === 'GET' && (path === 'admin/accounts' || path === 'admin/customers')) {
     const pool = path === 'admin/customers' ? MOCK_USERS.filter(isHome) : MOCK_USERS;
@@ -108,9 +100,9 @@ export const adminHandler: MockHandler = ({ path, method, body, query, token }) 
       });
     }
     if (method === 'POST' && (rest[2] === 'suspend' || rest[2] === 'activate')) {
-      if (!text(b['reason']).trim()) return problem(422, 'VALIDATION_FAILED');
+      if (!text(b['reason']).trim()) return problem(422, 'REASON_REQUIRED');
       if (rest[2] === 'suspend' && user.id === caller.id)
-        return problem(409, 'CANNOT_SUSPEND_SELF');
+        return problem(409, 'CANNOT_CHANGE_OWN_ACCOUNT');
       user.isActive = rest[2] === 'activate';
       if (!user.isActive) endSessions(user.id);
       return ok(summary(user));
@@ -121,7 +113,7 @@ export const adminHandler: MockHandler = ({ path, method, body, query, token }) 
         return problem(422, 'VALIDATION_FAILED');
       const granted = b['granted'];
       if (!granted && role === 'ADMIN' && user.id === caller.id)
-        return problem(409, 'CANNOT_REVOKE_OWN_ADMIN');
+        return problem(409, 'CANNOT_CHANGE_OWN_ROLES');
       const has = user.roles.includes(role);
       if (granted && !has) user.roles.push(role);
       if (!granted && has) user.roles = user.roles.filter((r) => r !== role);
@@ -187,7 +179,6 @@ export const adminHandler: MockHandler = ({ path, method, body, query, token }) 
     }
   }
 
-  if (method === 'GET' && path === 'admin/tasks') return paged([], query);
   if (method === 'GET' && path === 'admin/audit')
     return paged(
       [

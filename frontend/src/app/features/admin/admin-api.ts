@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import * as z from 'zod/mini';
 import { ApiClient } from '../../core/api/api-client';
 import { ADMIN_CONTRACTS } from './admin.contracts';
@@ -95,6 +95,40 @@ const taskSchema = z.object({
   updatedAtUtc: z.string(),
 });
 
+const proposalSchema = z.object({
+  proposalId: z.string(),
+  module: z.string(),
+  targetType: z.string(),
+  targetKey: z.string(),
+  changeType: z.string(),
+  baseVersion: z.nullish(z.number()),
+  payloadJson: z.string(),
+  status: z.string(),
+  proposedBy: z.string(),
+  proposedAtUtc: z.string(),
+  reviewedBy: z.nullish(z.string()),
+  reviewedAtUtc: z.nullish(z.string()),
+  reviewNote: z.nullish(z.string()),
+  rowVersion: z.number(),
+});
+
+const taskNoteSchema = z.object({
+  noteId: z.string(),
+  taskId: z.string(),
+  authorId: z.string(),
+  kind: z.string(),
+  body: z.string(),
+  createdAtUtc: z.string(),
+});
+
+const policySchema = z.object({
+  key: z.string(),
+  valueJson: z.string(),
+  version: z.number(),
+  updatedBy: z.nullish(z.string()),
+  updatedAtUtc: z.string(),
+});
+
 const auditEventSchema = z.object({
   sequence: z.number(),
   actorId: z.nullish(z.string()),
@@ -121,7 +155,14 @@ const monitorRowSchema = z.object({
   atUtc: z.string(),
 });
 
+const taskDetailSchema = z.object({ task: taskSchema, notes: z.array(taskNoteSchema) });
+const policiesSchema = z.object({ policies: z.array(policySchema) });
+
 export type AdminDashboard = z.infer<typeof dashboardSchema>;
+export type AdminProposal = z.infer<typeof proposalSchema>;
+export type AdminTaskDetail = z.infer<typeof taskDetailSchema>;
+export type AdminTaskNote = z.infer<typeof taskNoteSchema>;
+export type AdminPolicy = z.infer<typeof policySchema>;
 export type AdminModules = z.infer<typeof modulesSchema>;
 export type AdminAccount = z.infer<typeof accountSchema>;
 export type AdminAccountDetail = z.infer<typeof accountDetailSchema>;
@@ -255,6 +296,77 @@ export class AdminApi {
       {},
       temporaryPasswordSchema,
       { contractId: ADMIN_CONTRACTS.staffTemporaryPassword.id },
+    );
+  }
+
+  proposals(query: ListQuery): Observable<Paged<AdminProposal>> {
+    return this.api.get('api/v1/admin/proposals', page(proposalSchema), {
+      contractId: ADMIN_CONTRACTS.proposalsList.id,
+      params: toParams(query),
+    }) as Observable<Paged<AdminProposal>>;
+  }
+
+  /** Approve or reject. `expectedRowVersion` comes from the row the admin is looking at. */
+  reviewProposal(
+    proposalId: string,
+    approve: boolean,
+    expectedRowVersion: number,
+    note?: string,
+  ): Observable<AdminProposal> {
+    const contract = approve ? ADMIN_CONTRACTS.proposalApprove : ADMIN_CONTRACTS.proposalReject;
+    return this.api.post(
+      `api/v1/admin/proposals/${enc(proposalId)}/${approve ? 'approve' : 'reject'}`,
+      { expectedRowVersion, ...(note ? { note } : {}) },
+      proposalSchema,
+      { contractId: contract.id },
+    );
+  }
+
+  createTask(input: {
+    assigneeId: string;
+    title: string;
+    description?: string;
+    module: string;
+    projectId?: string;
+  }): Observable<AdminTask> {
+    return this.api.post('api/v1/admin/tasks', input, taskSchema, {
+      contractId: ADMIN_CONTRACTS.tasksCreate.id,
+    });
+  }
+
+  task(taskId: string): Observable<AdminTaskDetail> {
+    return this.api.get(`api/v1/admin/tasks/${enc(taskId)}`, taskDetailSchema, {
+      contractId: ADMIN_CONTRACTS.tasksDetail.id,
+    });
+  }
+
+  moveTask(
+    taskId: string,
+    status: string,
+    expectedVersion: number,
+    note?: string,
+  ): Observable<AdminTask> {
+    return this.api.post(
+      `api/v1/admin/tasks/${enc(taskId)}/status`,
+      { status, expectedVersion, ...(note ? { note } : {}) },
+      taskSchema,
+      { contractId: ADMIN_CONTRACTS.tasksStatus.id },
+    );
+  }
+
+  policies(): Observable<readonly AdminPolicy[]> {
+    return this.api
+      .get('api/v1/admin/policies', policiesSchema, { contractId: ADMIN_CONTRACTS.policiesList.id })
+      .pipe(map((r) => r.policies));
+  }
+
+  /** Creates a policy (no expectedVersion) or updates one (expectedVersion = the row's version). */
+  setPolicy(key: string, value: unknown, expectedVersion?: number): Observable<AdminPolicy> {
+    return this.api.put(
+      `api/v1/admin/policies/${enc(key)}`,
+      { value, ...(expectedVersion === undefined ? {} : { expectedVersion }) },
+      policySchema,
+      { contractId: ADMIN_CONTRACTS.policiesSet.id },
     );
   }
 

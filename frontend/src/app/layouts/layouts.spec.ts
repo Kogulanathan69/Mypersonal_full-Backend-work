@@ -78,7 +78,7 @@ describe('AdminLayout', () => {
     expect(links).toHaveLength(expected);
     // Dashboard, 3 people lists, tasks, 5 monitoring kinds and the audit log. More entries are
     // added as their pages are built.
-    expect(expected).toBe(11);
+    expect(expected).toBe(13);
     expect(el.textContent).toContain('Admin');
     expect(el.textContent).toContain('Auditor');
   });

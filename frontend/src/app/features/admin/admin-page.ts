@@ -11,23 +11,22 @@ import { forkJoin, map } from 'rxjs';
 import { ErrorState } from '../../shared/ui/states/error-state';
 import { EmptyState } from '../../shared/ui/states/empty-state';
 import { Skeleton } from '../../shared/ui/skeleton/skeleton';
-import { AdminApi, AdminTask, AuditEvent, Integrity, MonitorRow } from './admin-api';
+import { AdminApi, AuditEvent, Integrity, MonitorRow } from './admin-api';
 import { MONITORING_KINDS } from './admin.contracts';
 import { createLoader } from './loader';
 
-type Section = 'tasks' | 'audit' | 'monitoring';
+type Section = 'audit' | 'monitoring';
 
 interface OpsData {
-  readonly tasks: AdminTask[];
   readonly audit: AuditEvent[];
   readonly integrity: Integrity | null;
   readonly monitoring: MonitorRow[];
 }
 
-const EMPTY: OpsData = { tasks: [], audit: [], integrity: null, monitoring: [] };
+const EMPTY: OpsData = { audit: [], integrity: null, monitoring: [] };
 
 /**
- * Read-only operational lists: tasks, the audit chain and metadata monitoring. The tasks, audit
+ * Read-only operational lists: the audit chain and metadata monitoring. The audit
  * and monitoring screens are rebuilt with their write actions in the next slice.
  */
 @Component({
@@ -44,20 +43,6 @@ const EMPTY: OpsData = { tasks: [], audit: [], integrity: null, monitoring: [] }
     } @else if (view.loading() && !view.data()) {
       <bm-skeleton class="mt-8 block" [lines]="6" />
     } @else if (view.data(); as d) {
-      @if (section() === 'tasks') {
-        <div class="mt-8 divide-y divide-border border-y border-border">
-          @for (t of d.tasks; track t.taskId) {
-            <article class="py-5">
-              <h2 class="text-lg text-text">{{ t.title }}</h2>
-              <p class="text-sm text-muted">
-                {{ t.module }} · {{ t.status }} · version {{ t.version }}
-              </p>
-            </article>
-          } @empty {
-            <bm-empty-state title="No operational tasks" icon="file-text" />
-          }
-        </div>
-      }
       @if (section() === 'audit') {
         @if (d.integrity; as i) {
           <div class="mt-8 border-y border-border py-6">
@@ -98,15 +83,13 @@ const EMPTY: OpsData = { tasks: [], audit: [], integrity: null, monitoring: [] }
   `,
 })
 export class AdminPage {
-  readonly section = input<Section>('tasks');
+  readonly section = input<Section>('monitoring');
   /** Route parameter `:kind` for the monitoring section. */
   readonly kind = input('projects');
   private readonly api = inject(AdminApi);
 
   protected readonly title = computed(() => {
     switch (this.section()) {
-      case 'tasks':
-        return 'Tasks';
       case 'audit':
         return 'Audit log';
       default:
@@ -116,8 +99,6 @@ export class AdminPage {
 
   protected readonly view = createLoader<OpsData>(() => {
     switch (this.section()) {
-      case 'tasks':
-        return this.api.tasks().pipe(map((p) => ({ ...EMPTY, tasks: p.items })));
       case 'audit':
         return forkJoin({ audit: this.api.audit(), integrity: this.api.verifyAudit() }).pipe(
           map((r) => ({ ...EMPTY, audit: r.audit.items, integrity: r.integrity })),

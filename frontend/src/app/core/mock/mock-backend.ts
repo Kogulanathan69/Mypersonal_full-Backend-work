@@ -39,6 +39,9 @@ export function registerMockHandlers(...more: MockHandler[]): void {
   handlers.push(...more);
 }
 
+/** A real server returns a copy; sharing the stored objects would let screens mutate the demo data. */
+const copy = <T>(value: T): T => (value === undefined ? value : structuredClone(value));
+
 /** Demo-only latency so loading states are visible. */
 const LATENCY_MS = 120;
 
@@ -68,12 +71,12 @@ export function handleMock(
             status: reply.status,
             statusText: String(reply.status),
             url: req.url,
-            error: reply.body,
+            error: copy(reply.body),
           }),
       ).pipe(delay(LATENCY_MS));
     }
     return of(
-      new HttpResponse({ status: reply.status, body: reply.body ?? null, url: req.url }),
+      new HttpResponse({ status: reply.status, body: copy(reply.body) ?? null, url: req.url }),
     ).pipe(delay(LATENCY_MS));
   }
   return throwError(

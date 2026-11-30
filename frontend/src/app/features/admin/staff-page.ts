@@ -90,7 +90,7 @@ const PAGE_SIZE = 25;
             inputmode="email"
           />
         </bm-form-field>
-        <bm-form-field label="Full name" [control]="form.controls.fullName" hint="Optional.">
+        <bm-form-field label="Full name" [control]="form.controls.fullName">
           <input bmInput type="text" formControlName="fullName" autocomplete="off" />
         </bm-form-field>
         <fieldset class="md:col-span-2">

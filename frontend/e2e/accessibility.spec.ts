@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { Page, expect, test } from '@playwright/test';
 
 for (const route of ['/', '/about', '/contact', '/auth/sign-in', '/auth/register']) {
   test(`has no automatically detectable WCAG A/AA violations: ${route}`, async ({ page }) => {
@@ -32,35 +32,76 @@ test('has no automatically detectable WCAG A/AA violations: /auth/change-passwor
   expect(result.violations).toEqual([]);
 });
 
+const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
 /** Admin pages need an ADMIN session, so they run against the mock build (demo accounts). */
-for (const route of ['/admin', '/admin/accounts', '/admin/customers', '/admin/staff']) {
+async function signInAsAdmin(page: Page): Promise<void> {
+  await page.goto('/auth/sign-in');
+  test.skip((await page.getByText('Demo data').count()) === 0, 'Needs the mock build.');
+  await page.getByLabel('Email').fill('admin@demo.test');
+  await page.locator('bm-password-input input').fill('DemoPassword-12345');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+}
+
+/** A full reload would end the in-memory session, so move with the in-app router. */
+async function openAdminPage(page: Page, name: string): Promise<void> {
+  const link = page.getByRole('link', { name, exact: true });
+  // Below 1024px the sidebar is a drawer.
+  if ((await link.count()) === 0)
+    await page.getByRole('button', { name: 'Open admin navigation' }).click();
+  await link.first().click();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Loading' })).toHaveCount(0);
+}
+
+const ADMIN_PAGES: Record<string, string> = {
+  '/admin': 'Dashboard',
+  '/admin/accounts': 'Accounts',
+  '/admin/customers': 'Customers',
+  '/admin/staff': 'Staff',
+  '/admin/proposals': 'Proposals',
+  '/admin/tasks': 'Tasks',
+  '/admin/policies': 'Policies',
+};
+
+for (const [route, name] of Object.entries(ADMIN_PAGES)) {
   test(`has no automatically detectable WCAG A/AA violations: ${route} (mock build, admin)`, async ({
     page,
   }) => {
-    await page.goto('/auth/sign-in');
-    test.skip((await page.getByText('Demo data').count()) === 0, 'Needs the mock build.');
-    await page.getByLabel('Email').fill('admin@demo.test');
-    await page.locator('bm-password-input input').fill('DemoPassword-12345');
-    await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page).toHaveURL(/\/admin$/);
-    // A full reload would end the in-memory session, so move with the in-app router.
-    if (route !== '/admin') {
-      const name = route.endsWith('staff')
-        ? 'Staff'
-        : route.endsWith('customers')
-          ? 'Customers'
-          : 'Accounts';
-      const link = page.getByRole('link', { name, exact: true });
-      // Below 1024px the sidebar is a drawer.
-      if ((await link.count()) === 0)
-        await page.getByRole('button', { name: 'Open admin navigation' }).click();
-      await link.first().click();
-    }
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.getByRole('status').filter({ hasText: 'Loading' })).toHaveCount(0);
-    const result = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-      .analyze();
+    await signInAsAdmin(page);
+    if (route !== '/admin') await openAdminPage(page, name);
+    const result = await new AxeBuilder({ page }).withTags(WCAG).analyze();
     expect(result.violations).toEqual([]);
   });
 }
+
+test('has no automatically detectable WCAG A/AA violations: proposal review dialog (mock build, admin)', async ({
+  page,
+}) => {
+  await signInAsAdmin(page);
+  await openAdminPage(page, 'Proposals');
+  await page.getByRole('button', { name: /Review proposal for support.contact/ }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  const result = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  expect(result.violations).toEqual([]);
+});
+
+test('has no automatically detectable WCAG A/AA violations: policy dialog and task detail (mock build, admin)', async ({
+  page,
+}) => {
+  await signInAsAdmin(page);
+  await openAdminPage(page, 'Policies');
+  await page.getByRole('button', { name: 'Add a policy' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  const dialog = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  expect(dialog.violations).toEqual([]);
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await openAdminPage(page, 'Tasks');
+  await page.getByRole('link', { name: 'Review survey batch 1' }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Review survey batch 1' }),
+  ).toBeVisible();
+  const detail = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  expect(detail.violations).toEqual([]);
+});
