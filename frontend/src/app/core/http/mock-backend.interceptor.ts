@@ -14,7 +14,11 @@ import { BUILD_ENV } from '../config/build-env.token';
 export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
   if (!inject(BUILD_ENV).useMocks || !req.context.get(IS_API_REQUEST)) return next(req);
   const tokens = inject(AuthTokenStore);
-  return from(Promise.all([import('../mock/mock-backend'), import('../mock/mock-auth')])).pipe(
-    switchMap(([backend]) => backend.handleMock(req, tokens.accessToken()) ?? next(req)),
-  );
+  return from(
+    Promise.all([
+      import('../mock/mock-backend'),
+      import('../mock/mock-auth'),
+      import('../mock/mock-admin'),
+    ]),
+  ).pipe(switchMap(([backend]) => backend.handleMock(req, tokens.accessToken()) ?? next(req)));
 };

@@ -1,24 +1,137 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { forkJoin } from 'rxjs';
-import { AppError } from '../../core/api/app-error';
-import { Button } from '../../shared/ui/button/button';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  untracked,
+} from '@angular/core';
+import { forkJoin, map } from 'rxjs';
 import { ErrorState } from '../../shared/ui/states/error-state';
-import { AdminAccount, AdminApi, AdminDashboard, AdminTask, AuditPage, Integrity } from './admin-api';
+import { EmptyState } from '../../shared/ui/states/empty-state';
+import { Skeleton } from '../../shared/ui/skeleton/skeleton';
+import { AdminApi, AdminTask, AuditEvent, Integrity, MonitorRow } from './admin-api';
+import { MONITORING_KINDS } from './admin.contracts';
+import { createLoader } from './loader';
 
-@Component({selector:'bm-admin-page',imports:[Button,ErrorState],changeDetection:ChangeDetectionStrategy.OnPush,template:`<header class="border-b border-border pb-6"><p class="text-xs font-semibold uppercase tracking-[.18em] text-accent">Server-authorized administration</p><h1 class="mt-2 text-3xl text-text">{{title()}}</h1></header>
-@if(error();as failure){<bm-error-state class="mt-8" [error]="failure" (retry)="load()"/>}@else{
-@if(section()==='dashboard'&&dashboard();as d){<div class="mt-8 grid grid-cols-2 gap-8 lg:grid-cols-4"><div><strong class="text-4xl text-accent">{{d.customers}}</strong><p class="text-muted">Customers</p></div><div><strong class="text-4xl text-accent">{{d.projects}}</strong><p class="text-muted">Projects</p></div><div><strong class="text-4xl text-accent">{{d.openTasks}}</strong><p class="text-muted">Open tasks</p></div><div><strong class="text-4xl text-accent">{{d.pendingProposals}}</strong><p class="text-muted">Proposals</p></div></div>}
-@if(section()==='users'){<div class="mt-8 overflow-x-auto"><table class="w-full text-left text-sm"><thead class="text-muted"><tr><th class="py-3">Account</th><th>Status</th><th>Roles</th><th></th></tr></thead><tbody class="divide-y divide-border">@for(a of accounts();track a.userId){<tr><td class="py-4"><p class="text-text">{{a.fullName||a.email}}</p><p class="text-muted">{{a.email}}</p></td><td>{{a.isActive?'Active':'Suspended'}}</td><td>{{a.roles.join(', ')}}</td><td class="text-right"><button bmButton variant="secondary" size="sm" type="button" (click)="toggle(a)">{{a.isActive?'Suspend':'Activate'}}</button></td></tr>}</tbody></table></div>}
-@if(section()==='tasks'){<div class="mt-8 divide-y divide-border border-y border-border">@for(t of tasks();track t.taskId){<article class="py-5"><h2 class="text-lg text-text">{{t.title}}</h2><p class="text-sm text-muted">{{t.module}} · {{t.status}} · version {{t.version}}</p></article>}@empty{<p class="py-6 text-muted">No operational tasks.</p>}</div>}
-@if(section()==='system'){@if(integrity();as i){<div class="mt-8 border-y border-border py-6"><strong class="text-2xl" [class.text-success]="i.intact" [class.text-danger]="!i.intact">{{i.intact?'Audit chain intact':'Audit chain damaged'}}</strong><p class="mt-2 text-muted">{{i.eventsChecked}} events checked</p></div>}<div class="mt-6 divide-y divide-border">@for(e of audit()?.items??[];track e.sequence){<article class="py-4"><p class="text-text">#{{e.sequence}} · {{e.action}}</p><p class="text-sm text-muted">{{e.targetType}} · {{e.occurredAtUtc}}</p></article>}@empty{<p class="py-6 text-muted">No audit events.</p>}</div>}
-@if(section()==='monitoring'){<div class="mt-8 divide-y divide-border border-y border-border">@for(item of monitoring();track item.id){<article class="py-4"><p class="text-text">{{item.status}}</p><p class="text-sm text-muted">Project {{item.projectId}} · {{item.atUtc}}</p></article>}@empty{<p class="py-6 text-muted">No matching operational records.</p>}</div>}}
-`})
+type Section = 'tasks' | 'audit' | 'monitoring';
+
+interface OpsData {
+  readonly tasks: AdminTask[];
+  readonly audit: AuditEvent[];
+  readonly integrity: Integrity | null;
+  readonly monitoring: MonitorRow[];
+}
+
+const EMPTY: OpsData = { tasks: [], audit: [], integrity: null, monitoring: [] };
+
+/**
+ * Read-only operational lists: tasks, the audit chain and metadata monitoring. The tasks, audit
+ * and monitoring screens are rebuilt with their write actions in the next slice.
+ */
+@Component({
+  selector: 'bm-admin-page',
+  imports: [EmptyState, ErrorState, Skeleton],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <header class="border-b border-border pb-6">
+      <h1 class="text-3xl leading-tight font-semibold text-text">{{ title() }}</h1>
+    </header>
+
+    @if (view.error(); as failure) {
+      <bm-error-state class="mt-8" [error]="failure" (retry)="view.load()" />
+    } @else if (view.loading() && !view.data()) {
+      <bm-skeleton class="mt-8 block" [lines]="6" />
+    } @else if (view.data(); as d) {
+      @if (section() === 'tasks') {
+        <div class="mt-8 divide-y divide-border border-y border-border">
+          @for (t of d.tasks; track t.taskId) {
+            <article class="py-5">
+              <h2 class="text-lg text-text">{{ t.title }}</h2>
+              <p class="text-sm text-muted">
+                {{ t.module }} · {{ t.status }} · version {{ t.version }}
+              </p>
+            </article>
+          } @empty {
+            <bm-empty-state title="No operational tasks" icon="file-text" />
+          }
+        </div>
+      }
+      @if (section() === 'audit') {
+        @if (d.integrity; as i) {
+          <div class="mt-8 border-y border-border py-6">
+            <strong
+              class="text-2xl"
+              [class.text-success]="i.intact"
+              [class.text-danger]="!i.intact"
+              >{{ i.intact ? 'Audit chain intact' : 'Audit chain damaged' }}</strong
+            >
+            <p class="mt-2 text-muted">{{ i.eventsChecked }} events checked</p>
+          </div>
+        }
+        <div class="mt-6 divide-y divide-border">
+          @for (e of d.audit; track e.sequence) {
+            <article class="py-4">
+              <p class="text-text">#{{ e.sequence }} · {{ e.action }}</p>
+              <p class="text-sm text-muted">{{ e.targetType }} · {{ e.occurredAtUtc }}</p>
+            </article>
+          } @empty {
+            <bm-empty-state title="No audit events" icon="shield" />
+          }
+        </div>
+      }
+      @if (section() === 'monitoring') {
+        <p class="mt-4 text-sm text-muted">Metadata only. No customer documents are shown here.</p>
+        <div class="mt-4 divide-y divide-border border-y border-border">
+          @for (item of d.monitoring; track item.id) {
+            <article class="py-4">
+              <p class="text-text">{{ item.status }}</p>
+              <p class="text-sm text-muted">Project {{ item.projectId }} · {{ item.atUtc }}</p>
+            </article>
+          } @empty {
+            <bm-empty-state title="No matching operational records" icon="activity" />
+          }
+        </div>
+      }
+    }
+  `,
+})
 export class AdminPage {
-  readonly section=input<'dashboard'|'users'|'tasks'|'system'|'monitoring'>('dashboard'); readonly kind=input('projects'); private readonly api=inject(AdminApi); private readonly destroyRef=inject(DestroyRef);
-  protected readonly dashboard=signal<AdminDashboard|null>(null); protected readonly accounts=signal<readonly AdminAccount[]>([]); protected readonly tasks=signal<readonly AdminTask[]>([]); protected readonly audit=signal<AuditPage|null>(null); protected readonly integrity=signal<Integrity|null>(null); protected readonly monitoring=signal<readonly {id:string;projectId:string;status:string;atUtc:string;detail:unknown}[]>([]); protected readonly error=signal<AppError|null>(null);
-  constructor(){queueMicrotask(()=>this.load());}
-  protected title(){return({dashboard:'Admin dashboard',users:'User accounts',tasks:'Operational tasks',system:'Health and audit',monitoring:`${this.kind()} monitoring`})[this.section()];}
-  protected load():void{this.error.set(null);const fail=(error:AppError)=>this.error.set(error);const section=this.section();if(section==='dashboard')this.api.dashboard().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({next:value=>this.dashboard.set(value),error:fail});if(section==='users')this.api.accounts().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({next:value=>this.accounts.set(value),error:fail});if(section==='tasks')this.api.tasks().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({next:value=>this.tasks.set(value),error:fail});if(section==='system')forkJoin({audit:this.api.audit(),integrity:this.api.verifyAudit()}).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({next:value=>{this.audit.set(value.audit);this.integrity.set(value.integrity);},error:fail});if(section==='monitoring')this.api.monitor(this.kind()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({next:value=>this.monitoring.set(value),error:fail});}
-  protected toggle(a:AdminAccount){this.api.setAccount(a.userId,!a.isActive,'Administrative account status change.').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({next:value=>this.accounts.update(items=>items.map(item=>item.userId===value.userId?value:item)),error:(error:AppError)=>this.error.set(error)});}
+  readonly section = input<Section>('tasks');
+  /** Route parameter `:kind` for the monitoring section. */
+  readonly kind = input('projects');
+  private readonly api = inject(AdminApi);
+
+  protected readonly title = computed(() => {
+    switch (this.section()) {
+      case 'tasks':
+        return 'Tasks';
+      case 'audit':
+        return 'Audit log';
+      default:
+        return MONITORING_KINDS.find((k) => k.kind === this.kind())?.label ?? 'Monitoring';
+    }
+  });
+
+  protected readonly view = createLoader<OpsData>(() => {
+    switch (this.section()) {
+      case 'tasks':
+        return this.api.tasks().pipe(map((p) => ({ ...EMPTY, tasks: p.items })));
+      case 'audit':
+        return forkJoin({ audit: this.api.audit(), integrity: this.api.verifyAudit() }).pipe(
+          map((r) => ({ ...EMPTY, audit: r.audit.items, integrity: r.integrity })),
+        );
+      default:
+        return this.api.monitor(this.kind()).pipe(map((p) => ({ ...EMPTY, monitoring: p.items })));
+    }
+  });
+
+  constructor() {
+    effect(() => {
+      this.section();
+      this.kind();
+      untracked(() => this.view.load());
+    });
+  }
 }

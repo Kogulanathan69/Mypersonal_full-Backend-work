@@ -1,4 +1,290 @@
-import{Injectable,inject}from'@angular/core';import{map}from'rxjs';import * as z from'zod/mini';import{ApiClient}from'../../core/api/api-client';
-const dashboard=z.object({customers:z.number(),staff:z.number(),admins:z.number(),projects:z.number(),surveysByStatus:z.record(z.string(),z.number()),generationJobsByStatus:z.record(z.string(),z.number()),reportsByStatus:z.record(z.string(),z.number()),architectRequestsByStatus:z.record(z.string(),z.number()),pendingProposals:z.number(),openTasks:z.number()});const account=z.object({createdAtUtc:z.string(),email:z.string(),fullName:z.nullable(z.string()),isActive:z.boolean(),projectCount:z.number(),roles:z.array(z.string()),userId:z.string()});const accounts=z.object({items:z.array(account),page:z.number(),pageSize:z.number(),total:z.number()});const task=z.object({taskId:z.string(),title:z.string(),description:z.nullable(z.unknown()),module:z.string(),projectId:z.string(),assignedTo:z.string(),createdBy:z.string(),status:z.string(),version:z.number(),createdAtUtc:z.string(),updatedAtUtc:z.string()});const tasks=z.object({items:z.array(task),page:z.number(),pageSize:z.number(),total:z.number()});const audit=z.object({items:z.array(z.object({action:z.string(),actorId:z.string(),detailsJson:z.string(),hash:z.string(),occurredAtUtc:z.string(),purpose:z.nullable(z.string()),sequence:z.number(),targetId:z.string(),targetType:z.string()})),page:z.number(),pageSize:z.number(),total:z.number()});const integrity=z.object({intact:z.boolean(),eventsChecked:z.number(),firstBrokenSequence:z.nullable(z.unknown())});const monitor=z.object({items:z.array(z.object({atUtc:z.string(),detail:z.nullable(z.unknown()),id:z.string(),projectId:z.string(),status:z.string()})),page:z.number(),pageSize:z.number(),total:z.number()});
-export type AdminDashboard=z.infer<typeof dashboard>;export type AdminAccount=z.infer<typeof account>;export type AdminTask=z.infer<typeof task>;export type AuditPage=z.infer<typeof audit>;export type Integrity=z.infer<typeof integrity>;
-@Injectable({providedIn:'root'})export class AdminApi{private readonly api=inject(ApiClient);dashboard(){return this.api.get('api/v1/admin/dashboard',dashboard,{contractId:'admin.dashboard'});}accounts(){return this.api.get('api/v1/admin/accounts',accounts,{contractId:'admin.accounts.list',params:{page:1,pageSize:50}}).pipe(map(v=>v.items));}tasks(){return this.api.get('api/v1/admin/tasks',tasks,{contractId:'admin.tasks.list',params:{page:1,pageSize:50}}).pipe(map(v=>v.items));}audit(){return this.api.get('api/v1/admin/audit',audit,{contractId:'admin.audit.list',params:{page:1,pageSize:50}});}verifyAudit(){return this.api.get('api/v1/admin/audit/verify',integrity,{contractId:'admin.audit.verify'});}monitor(kind:string){return this.api.get(`api/v1/admin/monitoring/${encodeURIComponent(kind)}`,monitor,{contractId:'admin.monitoring',params:{page:1,pageSize:50}}).pipe(map(v=>v.items));}setAccount(userId:string,active:boolean,reason:string){return this.api.post(`api/v1/admin/accounts/${encodeURIComponent(userId)}/${active?'activate':'suspend'}`,{reason},account,{contractId:active?'admin.accounts.activate':'admin.accounts.suspend'});}}
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import * as z from 'zod/mini';
+import { ApiClient } from '../../core/api/api-client';
+import { ADMIN_CONTRACTS } from './admin.contracts';
+
+const page = <T extends z.ZodMiniType>(item: T) =>
+  z.object({
+    items: z.array(item),
+    page: z.number(),
+    pageSize: z.number(),
+    total: z.number(),
+  });
+
+const counts = z.record(z.string(), z.number());
+
+const dashboardSchema = z.object({
+  customers: z.number(),
+  staff: z.number(),
+  admins: z.number(),
+  projects: z.number(),
+  surveysByStatus: counts,
+  generationJobsByStatus: counts,
+  reportsByStatus: counts,
+  architectRequestsByStatus: counts,
+  pendingProposals: z.number(),
+  openTasks: z.number(),
+});
+
+const modulesSchema = z.object({ roles: z.array(z.string()), modules: z.array(z.string()) });
+
+const accountSchema = z.object({
+  userId: z.string(),
+  email: z.string(),
+  fullName: z.nullish(z.string()),
+  isActive: z.boolean(),
+  createdAtUtc: z.string(),
+  roles: z.array(z.string()),
+  projectCount: z.number(),
+});
+
+const accountDetailSchema = z.object({
+  account: accountSchema,
+  staffModules: z.array(z.string()),
+  surveyCount: z.number(),
+  reportCount: z.number(),
+  architectRequestCount: z.number(),
+  tokenVersion: z.number(),
+});
+
+const staffSchema = z.object({
+  userId: z.string(),
+  email: z.string(),
+  fullName: z.nullish(z.string()),
+  isActive: z.boolean(),
+  modules: z.array(z.string()),
+  scopeVersion: z.number(),
+  createdAtUtc: z.string(),
+});
+
+const roleResultSchema = z.object({
+  role: z.string(),
+  granted: z.boolean(),
+  changed: z.boolean(),
+});
+
+const inviteSchema = z.object({
+  userId: z.string(),
+  invitationSent: z.boolean(),
+  invitationExpiresAtUtc: z.nullish(z.string()),
+});
+
+const resendSchema = z.object({
+  invitationSent: z.boolean(),
+  invitationExpiresAtUtc: z.nullish(z.string()),
+});
+
+const temporaryPasswordSchema = z.object({
+  userId: z.string(),
+  temporaryPassword: z.string(),
+  mustChangePassword: z.boolean(),
+});
+
+const taskSchema = z.object({
+  taskId: z.string(),
+  title: z.string(),
+  description: z.nullish(z.string()),
+  module: z.string(),
+  projectId: z.nullish(z.string()),
+  assignedTo: z.string(),
+  createdBy: z.string(),
+  status: z.string(),
+  version: z.number(),
+  createdAtUtc: z.string(),
+  updatedAtUtc: z.string(),
+});
+
+const auditEventSchema = z.object({
+  sequence: z.number(),
+  actorId: z.nullish(z.string()),
+  action: z.string(),
+  targetType: z.string(),
+  targetId: z.nullish(z.string()),
+  purpose: z.nullish(z.string()),
+  detailsJson: z.string(),
+  occurredAtUtc: z.string(),
+  hash: z.string(),
+});
+
+const integritySchema = z.object({
+  intact: z.boolean(),
+  eventsChecked: z.number(),
+  firstBrokenSequence: z.nullish(z.number()),
+});
+
+const monitorRowSchema = z.object({
+  id: z.string(),
+  projectId: z.string(),
+  status: z.string(),
+  detail: z.nullish(z.string()),
+  atUtc: z.string(),
+});
+
+export type AdminDashboard = z.infer<typeof dashboardSchema>;
+export type AdminModules = z.infer<typeof modulesSchema>;
+export type AdminAccount = z.infer<typeof accountSchema>;
+export type AdminAccountDetail = z.infer<typeof accountDetailSchema>;
+export type AdminStaff = z.infer<typeof staffSchema>;
+export type AdminTask = z.infer<typeof taskSchema>;
+export type AuditEvent = z.infer<typeof auditEventSchema>;
+export type Integrity = z.infer<typeof integritySchema>;
+export type MonitorRow = z.infer<typeof monitorRowSchema>;
+export interface Paged<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+export type RoleResult = z.infer<typeof roleResultSchema>;
+export type InviteResult = z.infer<typeof inviteSchema>;
+export type ResendResult = z.infer<typeof resendSchema>;
+export type TemporaryPassword = z.infer<typeof temporaryPasswordSchema>;
+
+/** Roles an admin may grant or revoke through the accounts API. */
+export type GrantableRole = 'ADMIN' | 'ARCHITECT';
+
+export interface ListQuery {
+  readonly page?: number;
+  readonly pageSize?: number;
+  readonly search?: string;
+  readonly status?: string;
+  readonly sort?: string;
+}
+
+/** Drops empty values so the server only sees filters the user actually set. */
+function toParams(query: ListQuery): Record<string, string | number> {
+  const out: Record<string, string | number> = {};
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== '') out[key] = value;
+  }
+  return out;
+}
+
+const enc = encodeURIComponent;
+
+@Injectable({ providedIn: 'root' })
+export class AdminApi {
+  private readonly api = inject(ApiClient);
+
+  dashboard(): Observable<AdminDashboard> {
+    return this.api.get('api/v1/admin/dashboard', dashboardSchema, {
+      contractId: ADMIN_CONTRACTS.dashboard.id,
+    });
+  }
+
+  modules(): Observable<AdminModules> {
+    return this.api.get('api/v1/admin/modules', modulesSchema, {
+      contractId: ADMIN_CONTRACTS.modules.id,
+    });
+  }
+
+  accounts(query: ListQuery, customersOnly = false): Observable<Paged<AdminAccount>> {
+    const contract = customersOnly ? ADMIN_CONTRACTS.customersList : ADMIN_CONTRACTS.accountsList;
+    return this.api.get(
+      customersOnly ? 'api/v1/admin/customers' : 'api/v1/admin/accounts',
+      page(accountSchema),
+      { contractId: contract.id, params: toParams(query) },
+    ) as Observable<Paged<AdminAccount>>;
+  }
+
+  account(userId: string): Observable<AdminAccountDetail> {
+    return this.api.get(`api/v1/admin/accounts/${enc(userId)}`, accountDetailSchema, {
+      contractId: ADMIN_CONTRACTS.accountDetail.id,
+    });
+  }
+
+  setAccountActive(userId: string, active: boolean, reason: string): Observable<AdminAccount> {
+    const contract = active ? ADMIN_CONTRACTS.accountActivate : ADMIN_CONTRACTS.accountSuspend;
+    return this.api.post(
+      `api/v1/admin/accounts/${enc(userId)}/${active ? 'activate' : 'suspend'}`,
+      { reason },
+      accountSchema,
+      { contractId: contract.id },
+    );
+  }
+
+  setRole(userId: string, role: GrantableRole, granted: boolean): Observable<RoleResult> {
+    return this.api.post(
+      `api/v1/admin/accounts/${enc(userId)}/roles`,
+      { role, granted },
+      roleResultSchema,
+      { contractId: ADMIN_CONTRACTS.accountRole.id },
+    );
+  }
+
+  resendInvitation(userId: string): Observable<ResendResult> {
+    return this.api.post(`api/v1/admin/accounts/${enc(userId)}/invitation`, {}, resendSchema, {
+      contractId: ADMIN_CONTRACTS.accountInvitation.id,
+    });
+  }
+
+  staff(query: ListQuery): Observable<Paged<AdminStaff>> {
+    return this.api.get('api/v1/admin/staff', page(staffSchema), {
+      contractId: ADMIN_CONTRACTS.staffList.id,
+      params: toParams(query),
+    }) as Observable<Paged<AdminStaff>>;
+  }
+
+  createStaff(input: {
+    email: string;
+    fullName?: string;
+    modules: readonly string[];
+  }): Observable<InviteResult> {
+    return this.api.post('api/v1/admin/staff', input, inviteSchema, {
+      contractId: ADMIN_CONTRACTS.staffCreate.id,
+    });
+  }
+
+  setStaffModules(
+    userId: string,
+    modules: readonly string[],
+    expectedScopeVersion: number,
+  ): Observable<AdminStaff> {
+    return this.api.put(
+      `api/v1/admin/staff/${enc(userId)}/modules`,
+      { modules, expectedScopeVersion },
+      staffSchema,
+      { contractId: ADMIN_CONTRACTS.staffModules.id },
+    );
+  }
+
+  issueTemporaryPassword(userId: string): Observable<TemporaryPassword> {
+    return this.api.post(
+      `api/v1/admin/staff/${enc(userId)}/temporary-password`,
+      {},
+      temporaryPasswordSchema,
+      { contractId: ADMIN_CONTRACTS.staffTemporaryPassword.id },
+    );
+  }
+
+  tasks(query: ListQuery = { page: 1, pageSize: 50 }): Observable<Paged<AdminTask>> {
+    return this.api.get('api/v1/admin/tasks', page(taskSchema), {
+      contractId: ADMIN_CONTRACTS.tasksList.id,
+      params: toParams(query),
+    }) as Observable<Paged<AdminTask>>;
+  }
+
+  audit(query: ListQuery = { page: 1, pageSize: 50 }): Observable<Paged<AuditEvent>> {
+    return this.api.get('api/v1/admin/audit', page(auditEventSchema), {
+      contractId: ADMIN_CONTRACTS.auditList.id,
+      params: toParams(query),
+    }) as Observable<Paged<AuditEvent>>;
+  }
+
+  verifyAudit(): Observable<Integrity> {
+    return this.api.get('api/v1/admin/audit/verify', integritySchema, {
+      contractId: ADMIN_CONTRACTS.auditVerify.id,
+    });
+  }
+
+  monitor(
+    kind: string,
+    query: ListQuery = { page: 1, pageSize: 50 },
+  ): Observable<Paged<MonitorRow>> {
+    return this.api.get(`api/v1/admin/monitoring/${enc(kind)}`, page(monitorRowSchema), {
+      contractId: ADMIN_CONTRACTS.monitoring.id,
+      params: toParams(query),
+    }) as Observable<Paged<MonitorRow>>;
+  }
+}

@@ -34,36 +34,33 @@ export const CUSTOMER_ACCOUNT_NAV: readonly NavItem[] = [
   { label: 'Notifications', link: '/app/notifications', icon: 'bell' },
 ];
 
-/** Admin navigation: list screens A02–A18 (detail screens A04, A06, A11, A13 are reached from lists). */
+/** Admin navigation. Entries are added as their pages are built (proposals, policies, catalogue, architects, regulations follow). */
 export const ADMIN_NAV: readonly NavGroup[] = [
   { label: 'Overview', items: [{ label: 'Dashboard', link: '/admin', icon: 'grid', exact: true }] },
-  { label: 'People', items: [{ label: 'Users', link: '/admin/users', icon: 'users' }] },
   {
-    label: 'Projects',
+    label: 'People',
     items: [
-      { label: 'Projects', link: '/admin/projects', icon: 'folder' },
-      { label: 'Survey uploads', link: '/admin/surveys', icon: 'file' },
-      { label: 'Land & map', link: '/admin/land', icon: 'map-pin' },
-      { label: 'Requirements', link: '/admin/requirements', icon: 'ruler' },
+      { label: 'Accounts', link: '/admin/accounts', icon: 'users' },
+      { label: 'Customers', link: '/admin/customers', icon: 'user' },
+      { label: 'Staff', link: '/admin/staff', icon: 'shield' },
     ],
   },
+  { label: 'Work', items: [{ label: 'Tasks', link: '/admin/tasks', icon: 'check-circle' }] },
   {
-    label: 'AI & 2D plans',
+    label: 'Monitoring',
     items: [
-      { label: 'Generation jobs', link: '/admin/jobs', icon: 'sparkles' },
-      { label: '2D plans', link: '/admin/plans', icon: 'layers' },
-      { label: 'Validation', link: '/admin/validation', icon: 'shield' },
-      { label: 'Confirmations', link: '/admin/confirmations', icon: 'check-circle' },
-      { label: 'Reports & downloads', link: '/admin/exports', icon: 'download' },
+      { label: 'Projects', link: '/admin/monitoring/projects', icon: 'folder' },
+      { label: 'Survey uploads', link: '/admin/monitoring/surveys', icon: 'file' },
+      { label: 'Generation jobs', link: '/admin/monitoring/generation-jobs', icon: 'sparkles' },
+      { label: 'Reports', link: '/admin/monitoring/reports', icon: 'download' },
+      {
+        label: 'Architect requests',
+        link: '/admin/monitoring/architect-requests',
+        icon: 'compass',
+      },
     ],
   },
-  {
-    label: 'System',
-    items: [
-      { label: 'Health & audit', link: '/admin/system', icon: 'server' },
-      { label: 'Roles & settings', link: '/admin/settings', icon: 'settings' },
-    ],
-  },
+  { label: 'System', items: [{ label: 'Audit log', link: '/admin/audit', icon: 'server' }] },
 ];
 
 /** Public navigation. Section links scroll the Home Page; pages are routed. */

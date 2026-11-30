@@ -76,8 +76,9 @@ describe('AdminLayout', () => {
     const links = el.querySelectorAll('aside nav a');
     const expected = ADMIN_NAV.reduce((n, g) => n + g.items.length, 0);
     expect(links).toHaveLength(expected);
-    // A02–A18 = 17 screens, minus 4 detail screens (A04, A06, A11, A13) reached from lists.
-    expect(expected).toBe(13);
+    // Dashboard, 3 people lists, tasks, 5 monitoring kinds and the audit log. More entries are
+    // added as their pages are built.
+    expect(expected).toBe(11);
     expect(el.textContent).toContain('Admin');
     expect(el.textContent).toContain('Auditor');
   });

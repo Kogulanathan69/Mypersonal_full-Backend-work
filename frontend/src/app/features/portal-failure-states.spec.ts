@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AppError } from '../core/api/app-error';
 import { AdminApi } from './admin/admin-api';
-import { AdminPage } from './admin/admin-page';
+import { AdminDashboardPage } from './admin/dashboard-page';
 import { ArchitectApi } from './architect/architect-api';
 import { ArchitectDashboardPage } from './architect/dashboard-page';
 import { ArchitectRequestPage } from './architect/request-page';
@@ -50,9 +50,9 @@ describe('privileged portal load failures', () => {
   });
 
   it('shows an error instead of a blank admin workspace', async () => {
-    TestBed.configureTestingModule({ providers: [{ provide: AdminApi, useValue: { dashboard: () => throwError(() => denied) } }] });
-    const fixture = TestBed.createComponent(AdminPage);
-    fixture.componentRef.setInput('section', 'dashboard'); fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
+    TestBed.configureTestingModule({ providers: [{ provide: AdminApi, useValue: { dashboard: () => throwError(() => denied), modules: () => of({ roles: [], modules: [] }) } }] });
+    const fixture = TestBed.createComponent(AdminDashboardPage);
+    fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Access denied');
     expect(fixture.nativeElement.textContent).toContain(denied.message);
   });

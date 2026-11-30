@@ -32,7 +32,6 @@ import { NavItem } from './nav.model';
       class="flex items-center gap-2 rounded-pill py-1 pr-2 pl-1 text-sm text-text hover:bg-surface-raised"
       [attr.aria-expanded]="open()"
       aria-controls="bm-account-menu-panel"
-      [attr.aria-label]="accessibleName()"
       (click)="open.set(!open())"
     >
       <span
@@ -41,7 +40,11 @@ import { NavItem } from './nav.model';
       >
         {{ initials() }}
       </span>
-      <span class="hidden max-w-32 truncate sm:inline">{{ displayName() }}</span>
+      <span class="sr-only">Account menu for </span>
+      <span class="max-w-32 truncate max-sm:sr-only">{{ displayName() }}</span>
+      @if (role()) {
+        <span class="sr-only">, {{ role() }}</span>
+      }
       <bm-icon name="chevron-down" [size]="16" />
     </button>
     @if (open()) {
@@ -86,12 +89,6 @@ export class AccountMenu {
   private readonly host = inject(ElementRef<HTMLElement>);
 
   protected readonly displayName = computed(() => this.userName() ?? 'Account');
-  /** Always present, including on phones where the visible name is hidden. */
-  protected readonly accessibleName = computed(() =>
-    [this.userName() ? `Account menu for ${this.userName()}` : 'Account menu', this.role()]
-      .filter(Boolean)
-      .join(', '),
-  );
   protected readonly initials = computed(() => {
     const name = this.userName();
     if (!name) return '•';

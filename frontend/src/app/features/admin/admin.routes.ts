@@ -1,1 +1,41 @@
-import{Routes}from'@angular/router';const page=()=>import('./admin-page').then(m=>m.AdminPage);export const ADMIN_ROUTES:Routes=[{path:'',loadComponent:page,data:{section:'dashboard'}},{path:'users',loadComponent:page,data:{section:'users'}},{path:'tasks',loadComponent:page,data:{section:'tasks'}},{path:'system',loadComponent:page,data:{section:'system'}},{path:'settings',loadComponent:page,data:{section:'system'}},{path:'projects',loadComponent:page,data:{section:'monitoring',kind:'projects'}},{path:'surveys',loadComponent:page,data:{section:'monitoring',kind:'surveys'}},{path:'land',loadComponent:page,data:{section:'monitoring',kind:'land'}},{path:'requirements',loadComponent:page,data:{section:'monitoring',kind:'requirements'}},{path:'jobs',loadComponent:page,data:{section:'monitoring',kind:'generation-jobs'}},{path:'plans',loadComponent:page,data:{section:'monitoring',kind:'plans'}},{path:'validation',loadComponent:page,data:{section:'monitoring',kind:'validations'}},{path:'confirmations',loadComponent:page,data:{section:'monitoring',kind:'confirmations'}},{path:'exports',loadComponent:page,data:{section:'monitoring',kind:'reports'}}];
+import { Routes } from '@angular/router';
+
+const page = () => import('./admin-page').then((m) => m.AdminPage);
+const accounts = () => import('./accounts-page').then((m) => m.AdminAccountsPage);
+
+/** Admin portal routes. Every page needs the ADMIN role (`roleGuard('ADMIN')` on the parent). */
+export const ADMIN_ROUTES: Routes = [
+  {
+    path: '',
+    title: 'Admin dashboard',
+    loadComponent: () => import('./dashboard-page').then((m) => m.AdminDashboardPage),
+  },
+  { path: 'accounts', title: 'Accounts', loadComponent: accounts, data: { customersOnly: false } },
+  {
+    path: 'accounts/:userId',
+    title: 'Account',
+    loadComponent: () => import('./account-detail-page').then((m) => m.AdminAccountDetailPage),
+  },
+  { path: 'customers', title: 'Customers', loadComponent: accounts, data: { customersOnly: true } },
+  {
+    path: 'staff',
+    title: 'Staff',
+    loadComponent: () => import('./staff-page').then((m) => m.AdminStaffPage),
+  },
+  { path: 'tasks', title: 'Tasks', loadComponent: page, data: { section: 'tasks' } },
+  { path: 'audit', title: 'Audit log', loadComponent: page, data: { section: 'audit' } },
+  {
+    path: 'monitoring/:kind',
+    title: 'Monitoring',
+    loadComponent: page,
+    data: { section: 'monitoring' },
+  },
+  // Earlier URLs keep working.
+  { path: 'users', pathMatch: 'full', redirectTo: 'accounts' },
+  { path: 'system', pathMatch: 'full', redirectTo: 'audit' },
+  { path: 'settings', pathMatch: 'full', redirectTo: 'audit' },
+  { path: 'projects', pathMatch: 'full', redirectTo: 'monitoring/projects' },
+  { path: 'surveys', pathMatch: 'full', redirectTo: 'monitoring/surveys' },
+  { path: 'jobs', pathMatch: 'full', redirectTo: 'monitoring/generation-jobs' },
+  { path: 'exports', pathMatch: 'full', redirectTo: 'monitoring/reports' },
+];

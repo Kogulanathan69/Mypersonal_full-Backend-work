@@ -4,15 +4,20 @@ import { MockHandler, noContent, ok, problem, registerMockHandlers } from './moc
 export interface MockUser {
   readonly id: string;
   readonly email: string;
+  fullName: string | null;
   password: string;
-  readonly roles: readonly string[];
-  readonly modules: readonly string[];
+  roles: string[];
+  modules: string[];
   mustChangePassword: boolean;
+  isActive: boolean;
+  /** Bumped on every change to the staff modules (optimistic concurrency). */
+  scopeVersion: number;
+  readonly createdAtUtc: string;
 }
 
 export const DEMO_PASSWORD = 'DemoPassword-12345';
 
-const ALL_MODULES = [
+export const ALL_MODULES = [
   'ARCHITECT_DIRECTORY',
   'ARCHITECT_REQUESTS',
   'CUSTOMERS',
@@ -32,14 +37,22 @@ export const MOCK_USERS: MockUser[] = [
     roles: [],
     modules: [],
     mustChangePassword: false,
+    fullName: null,
+    isActive: true,
+    scopeVersion: 1,
+    createdAtUtc: '2026-11-01T09:00:00Z',
   },
   {
     id: '00000000-0000-4000-8000-000000000002',
     email: 'admin@demo.test',
     password: DEMO_PASSWORD,
     roles: ['ADMIN'],
-    modules: ALL_MODULES,
+    modules: [...ALL_MODULES],
     mustChangePassword: false,
+    fullName: null,
+    isActive: true,
+    scopeVersion: 1,
+    createdAtUtc: '2026-11-01T09:00:00Z',
   },
   {
     id: '00000000-0000-4000-8000-000000000003',
@@ -48,6 +61,10 @@ export const MOCK_USERS: MockUser[] = [
     roles: ['STAFF'],
     modules: ['PROJECTS', 'SYSTEM_POLICIES'],
     mustChangePassword: false,
+    fullName: null,
+    isActive: true,
+    scopeVersion: 1,
+    createdAtUtc: '2026-11-01T09:00:00Z',
   },
   {
     id: '00000000-0000-4000-8000-000000000004',
@@ -56,6 +73,10 @@ export const MOCK_USERS: MockUser[] = [
     roles: ['ARCHITECT'],
     modules: [],
     mustChangePassword: false,
+    fullName: null,
+    isActive: true,
+    scopeVersion: 1,
+    createdAtUtc: '2026-11-01T09:00:00Z',
   },
   {
     id: '00000000-0000-4000-8000-000000000005',
@@ -64,10 +85,19 @@ export const MOCK_USERS: MockUser[] = [
     roles: ['STAFF'],
     modules: ['PROJECTS'],
     mustChangePassword: true,
+    fullName: null,
+    isActive: true,
+    scopeVersion: 1,
+    createdAtUtc: '2026-11-01T09:00:00Z',
   },
 ];
 
 const sessions = new Map<string, string>();
+
+/** Ends every session of a user (suspension, password change). */
+export function endSessions(userId: string): void {
+  for (const [t, id] of sessions) if (id === userId) sessions.delete(t);
+}
 let counter = 0;
 
 const homeArea = (u: MockUser): string =>
@@ -100,6 +130,7 @@ export const authHandler: MockHandler = ({ path, method, body, token }) => {
     const b = (body ?? {}) as Record<string, unknown>;
     const user = MOCK_USERS.find((u) => u.email === text(b['email']).trim().toLowerCase());
     if (!user || user.password !== text(b['password'])) return problem(401, 'INVALID_CREDENTIALS');
+    if (!user.isActive) return problem(403, 'ACCOUNT_SUSPENDED');
     const accessToken = `mock-access-${++counter}`;
     sessions.set(accessToken, user.id);
     const later = new Date(Date.now() + 3_600_000).toISOString();
@@ -162,7 +193,7 @@ export const authHandler: MockHandler = ({ path, method, body, token }) => {
       return problem(400, 'VALIDATION_FAILED');
     user.password = next;
     user.mustChangePassword = false;
-    for (const [t, id] of sessions) if (id === user.id) sessions.delete(t);
+    endSessions(user.id);
     return noContent();
   }
   return null;
