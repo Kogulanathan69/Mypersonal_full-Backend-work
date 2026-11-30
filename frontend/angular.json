@@ -57,6 +57,10 @@
                 {
                   "replace": "src/app/dev/dev-routes.entry.ts",
                   "with": "src/app/dev/dev-routes.entry.prod.ts"
+                },
+                {
+                  "replace": "src/app/core/http/mock-backend.interceptor.ts",
+                  "with": "src/app/core/http/mock-backend.interceptor.prod.ts"
                 }
               ]
             },

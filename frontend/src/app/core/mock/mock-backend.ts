@@ -3,8 +3,8 @@ import { Observable, delay, of, throwError } from 'rxjs';
 
 /**
  * In-memory MOCK backend for `npm run start:mock` and the mock build ONLY (demo data, never real).
- * It is a separate lazy chunk that the mock interceptor loads only when `environment.useMocks` is
- * true, so production never downloads or runs it. Every handler mirrors a verified contract on
+ * The production build replaces the mock interceptor with a no-op (angular.json fileReplacements),
+ * so nothing in this folder is part of the production module graph. Every handler mirrors a verified contract on
  * BuildMind-Platform develop; nothing here is invented beyond demo values.
  */
 export interface MockRequest {

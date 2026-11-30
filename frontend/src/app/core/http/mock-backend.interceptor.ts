@@ -7,8 +7,8 @@ import { BUILD_ENV } from '../config/build-env.token';
 
 /**
  * Serves in-memory demo data instead of calling a server, ONLY when the build sets
- * `useMocks` (npm run start:mock / build:mock). The mock backend is a separate lazy chunk, so
- * production never downloads or runs it. Placed before the base-url interceptor because demo mode
+ * `useMocks` (npm run start:mock / build:mock). The production build replaces this file with
+ * mock-backend.interceptor.prod.ts (angular.json fileReplacements), so no mock code ships. Placed before the base-url interceptor because demo mode
  * has no API base URL.
  */
 export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
