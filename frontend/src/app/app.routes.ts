@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { DEV_ROUTES } from './dev/dev-routes.entry';
-import { authGuard } from './core/auth/auth.guards';
+import { authGuard, roleGuard } from './core/auth/auth.guards';
 
 /**
  * Root routes. Owner: F — Foundation.
@@ -50,27 +50,28 @@ export const routes: Routes = [
   },
   {
     path: 'app',
-    canMatch: [authGuard],
-    loadComponent: () =>
-      import('./features/customer/customer-shell').then((m) => m.CustomerShell),
+    canMatch: [authGuard, roleGuard('CUSTOMER')],
+    loadComponent: () => import('./features/customer/customer-shell').then((m) => m.CustomerShell),
     loadChildren: () =>
       import('./features/customer/customer.routes').then((m) => m.CUSTOMER_ROUTES),
   },
   {
     path: 'architect',
-    canMatch: [authGuard],
-    loadComponent: () => import('./features/architect/architect-shell').then((m) => m.ArchitectShell),
-    loadChildren: () => import('./features/architect/architect.routes').then((m) => m.ARCHITECT_ROUTES),
+    canMatch: [authGuard, roleGuard('ARCHITECT')],
+    loadComponent: () =>
+      import('./features/architect/architect-shell').then((m) => m.ArchitectShell),
+    loadChildren: () =>
+      import('./features/architect/architect.routes').then((m) => m.ARCHITECT_ROUTES),
   },
   {
     path: 'staff',
-    canMatch: [authGuard],
+    canMatch: [authGuard, roleGuard('STAFF')],
     loadComponent: () => import('./features/staff/staff-shell').then((m) => m.StaffShell),
     loadChildren: () => import('./features/staff/staff.routes').then((m) => m.STAFF_ROUTES),
   },
   {
     path: 'admin',
-    canMatch: [authGuard],
+    canMatch: [authGuard, roleGuard('ADMIN')],
     loadComponent: () => import('./features/admin/admin-shell').then((m) => m.AdminShell),
     loadChildren: () => import('./features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
   },

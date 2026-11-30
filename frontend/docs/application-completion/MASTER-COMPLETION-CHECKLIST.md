@@ -45,3 +45,11 @@ Status vocabulary: `NOT STARTED`, `IN PROGRESS`, `UI IMPLEMENTED`, `CONTRACT VER
 ## Exact resume point
 
 2026-11-29 final frontend checkpoint: requirements creation and the supported land → requirements → generation → selection → editor handoff → confirmation → preliminary PDF path are implemented and live verified at desktop and mobile widths. Remaining work is backend/identity/data-policy gated as documented in `FINAL-HANDOVER.md`. Do not commit an operator-specific origin.
+
+## Frontend completion slices (branch feature/frontend-completion)
+
+Contract source: BuildMind-Platform `develop` at cd99aef, not this repository's `src/`.
+
+| Slice | Status | Endpoints | Tests and verify | Evidence |
+| --- | --- | --- | --- | --- |
+| 2. Auth logic | complete | `GET /users/me/access`, `POST /users/me/password` (VERIFIED against develop) | `npm run verify` passed: 43 test files, 314 tests (was 39 and 270), lint, 0 raw colours across 220 files, 56/56 contrast, production and mock builds; axe 12/12 on the auth routes including change-password (mock build) | Mock journeys: customer, admin, staff and architect each land on their own area; in-app navigation to a forbidden area goes to /forbidden; a temporary-password account is forced to change its password, then signs in to /staff; screenshots at 390 and 1440 |
