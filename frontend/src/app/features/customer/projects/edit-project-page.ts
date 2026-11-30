@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -16,28 +24,68 @@ import { CustomerApi, ProjectSummary } from '../customer-api';
 
 @Component({
   selector: 'bm-edit-project-page',
-  imports: [ReactiveFormsModule, RouterLink, Button, FormAlert, FormField, BmInput, ErrorState, Skeleton],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    Button,
+    FormAlert,
+    FormField,
+    BmInput,
+    ErrorState,
+    Skeleton,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mx-auto max-w-2xl">
       <a [routerLink]="['/app/projects', id()]" class="text-sm">Back to project</a>
       <h1 class="mt-5 text-3xl text-text">Edit project details</h1>
-      <p class="mt-2 text-muted">Update the project context without changing its planning evidence.</p>
-      @if (loading()) { <div class="mt-8"><bm-skeleton height="16rem" /></div> }
-      @else if (loadError(); as error) { <div class="mt-8"><bm-error-state [error]="error" (retry)="load()" /></div> }
-      @else {
+      <p class="mt-2 text-muted">
+        Update the project context without changing its planning evidence.
+      </p>
+      @if (loading()) {
+        <div class="mt-8"><bm-skeleton height="16rem" /></div>
+      } @else if (loadError(); as error) {
+        <div class="mt-8"><bm-error-state [error]="error" (retry)="load()" /></div>
+      } @else {
         @if (submit$.error(); as error) {
-          <bm-form-alert class="mt-6" tone="error" heading="Project not saved" [message]="error.message" [reference]="error.correlationId" />
+          <bm-form-alert
+            class="mt-6"
+            tone="error"
+            heading="Project not saved"
+            [message]="error.message"
+            [reference]="error.correlationId"
+          />
           @if (error.kind === 'conflict') {
-            <button class="mt-3" bmButton variant="secondary" size="sm" type="button" (click)="load()">Reload latest project</button>
+            <button
+              class="mt-3"
+              bmButton
+              variant="secondary"
+              size="sm"
+              type="button"
+              (click)="load()"
+            >
+              Reload latest project
+            </button>
           }
         }
         <form [formGroup]="form" (ngSubmit)="submit()" class="mt-8 flex flex-col gap-5" novalidate>
-          <bm-form-field label="Project name" [control]="form.controls.name" [required]="true"><input bmInput formControlName="name" /></bm-form-field>
-          <bm-form-field label="Project type" [control]="form.controls.projectType" [required]="true">
-            <select bmInput formControlName="projectType"><option value="NewBuild">New home</option><option value="Renovation">Renovation</option><option value="Extension">Extension</option></select>
+          <bm-form-field label="Project name" [control]="form.controls.name" [required]="true"
+            ><input bmInput formControlName="name"
+          /></bm-form-field>
+          <bm-form-field
+            label="Project type"
+            [control]="form.controls.projectType"
+            [required]="true"
+          >
+            <select bmInput formControlName="projectType">
+              <option value="NewBuild">New home</option>
+              <option value="Renovation">Renovation</option>
+              <option value="Extension">Extension</option>
+            </select>
           </bm-form-field>
-          <bm-form-field label="Location reference" [control]="form.controls.locationReference"><input bmInput formControlName="locationReference" autocomplete="address-level2" /></bm-form-field>
+          <bm-form-field label="Location reference" [control]="form.controls.locationReference"
+            ><input bmInput formControlName="locationReference" autocomplete="address-level2"
+          /></bm-form-field>
           <div class="mt-2 flex flex-wrap gap-3">
             <button bmButton type="submit" [loading]="submit$.pending()">Save changes</button>
             <a bmButton variant="secondary" [routerLink]="['/app/projects', id()]">Cancel</a>
@@ -64,7 +112,10 @@ export class EditProjectPage {
   });
 
   constructor() {
-    effect(() => { const error = this.submit$.error(); if (error) applyServerErrors(this.form, error); });
+    effect(() => {
+      const error = this.submit$.error();
+      if (error) applyServerErrors(this.form, error);
+    });
     queueMicrotask(() => this.load());
   }
 
@@ -72,10 +123,19 @@ export class EditProjectPage {
     this.loading.set(true);
     this.loadError.set(null);
     this.submit$.reset();
-    this.api.getProject(this.id()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (project) => { this.applyProject(project); this.loading.set(false); },
-      error: (error: AppError) => { this.loadError.set(error); this.loading.set(false); },
-    });
+    this.api
+      .getProject(this.id())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (project) => {
+          this.applyProject(project);
+          this.loading.set(false);
+        },
+        error: (error: AppError) => {
+          this.loadError.set(error);
+          this.loading.set(false);
+        },
+      });
   }
 
   protected submit(): void {
@@ -83,10 +143,16 @@ export class EditProjectPage {
     if (this.form.invalid) return;
     const value = this.form.getRawValue();
     this.submit$.run(
-      () => this.api.updateProject(this.id(), {
-        name: value.name.trim(), projectType: value.projectType,
-        locationReference: value.locationReference.trim() || null,
-      }, this.revision),
+      () =>
+        this.api.updateProject(
+          this.id(),
+          {
+            name: value.name.trim(),
+            projectType: value.projectType,
+            locationReference: value.locationReference.trim() || null,
+          },
+          this.revision,
+        ),
       (project) => void this.router.navigate(['/app/projects', project.id]),
     );
   }

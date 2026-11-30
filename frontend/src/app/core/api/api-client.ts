@@ -48,7 +48,8 @@ export class ApiClient {
     const gate = this.checkContract(options.contractId);
     if (gate) return throwError(() => gate);
     let params = new HttpParams();
-    for (const [key, value] of Object.entries(options.params ?? {})) params = params.set(key, String(value));
+    for (const [key, value] of Object.entries(options.params ?? {}))
+      params = params.set(key, String(value));
     const context = new HttpContext()
       .set(IS_API_REQUEST, true)
       .set(SKIP_GLOBAL_LOADING, options.skipGlobalLoading ?? false)

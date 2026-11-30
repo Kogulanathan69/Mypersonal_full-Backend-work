@@ -11,48 +11,101 @@ import { ArchitectRequestsPage } from './architect/requests-page';
 import { StaffApi } from './staff/staff-api';
 import { StaffDashboardPage } from './staff/staff-dashboard-page';
 
-const denied = new AppError({ kind: 'forbidden', status: 403, message: 'Your account is not authorized for this workspace.' });
+const denied = new AppError({
+  kind: 'forbidden',
+  status: 403,
+  message: 'Your account is not authorized for this workspace.',
+});
 
 describe('privileged portal load failures', () => {
   it('replaces the architect loading message with the safe API error', async () => {
-    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: ArchitectApi, useValue: { dashboard: () => throwError(() => denied) } }] });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ArchitectApi, useValue: { dashboard: () => throwError(() => denied) } },
+      ],
+    });
     const fixture = TestBed.createComponent(ArchitectDashboardPage);
-    fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Access denied');
     expect(fixture.nativeElement.textContent).toContain(denied.message);
-    expect(fixture.nativeElement.textContent).not.toContain('Loading verified professional profile');
+    expect(fixture.nativeElement.textContent).not.toContain(
+      'Loading verified professional profile',
+    );
   });
 
   it('shows an error when the architect request queue cannot load', async () => {
-    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: ArchitectApi, useValue: { requests: () => throwError(() => denied) } }] });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ArchitectApi, useValue: { requests: () => throwError(() => denied) } },
+      ],
+    });
     const fixture = TestBed.createComponent(ArchitectRequestsPage);
-    fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Access denied');
     expect(fixture.nativeElement.textContent).toContain(denied.message);
     expect(fixture.nativeElement.textContent).not.toContain('No active review requests.');
   });
 
   it('replaces a missing architect consent record with the safe API error', async () => {
-    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: ArchitectApi, useValue: { request: () => throwError(() => denied) } }] });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ArchitectApi, useValue: { request: () => throwError(() => denied) } },
+      ],
+    });
     const fixture = TestBed.createComponent(ArchitectRequestPage);
-    fixture.componentRef.setInput('requestId','request-1'); fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
+    fixture.componentRef.setInput('requestId', 'request-1');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Access denied');
     expect(fixture.nativeElement.textContent).toContain(denied.message);
     expect(fixture.nativeElement.textContent).not.toContain('Loading consent record');
   });
 
   it('shows an error instead of a blank staff workspace', async () => {
-    TestBed.configureTestingModule({ providers: [{ provide: StaffApi, useValue: { dashboard: () => throwError(() => denied), tasks: () => of([]), proposals: () => of([]) } }] });
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: StaffApi,
+          useValue: {
+            dashboard: () => throwError(() => denied),
+            tasks: () => of([]),
+            proposals: () => of([]),
+          },
+        },
+      ],
+    });
     const fixture = TestBed.createComponent(StaffDashboardPage);
-    fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Access denied');
     expect(fixture.nativeElement.textContent).toContain(denied.message);
   });
 
   it('shows an error instead of a blank admin workspace', async () => {
-    TestBed.configureTestingModule({ providers: [{ provide: AdminApi, useValue: { dashboard: () => throwError(() => denied), modules: () => of({ roles: [], modules: [] }) } }] });
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: AdminApi,
+          useValue: {
+            dashboard: () => throwError(() => denied),
+            modules: () => of({ roles: [], modules: [] }),
+          },
+        },
+      ],
+    });
     const fixture = TestBed.createComponent(AdminDashboardPage);
-    fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Access denied');
     expect(fixture.nativeElement.textContent).toContain(denied.message);
   });

@@ -3,13 +3,7 @@ import { Observable, catchError, map, of, switchMap, tap, throwError } from 'rxj
 import * as z from 'zod/mini';
 import { ApiClient } from '../api/api-client';
 import { AppError } from '../api/app-error';
-import {
-  AuthApi,
-  RegisterInput,
-  ResetPasswordInput,
-  SessionUser,
-  SignInInput,
-} from './auth-api';
+import { AuthApi, RegisterInput, ResetPasswordInput, SessionUser, SignInInput } from './auth-api';
 import { AUTH_CONTRACTS } from './auth.contracts';
 import { AuthTokenStore } from './auth-token.store';
 import { SessionStore } from './session.store';
@@ -58,9 +52,7 @@ export class LiveAuthApi implements AuthApi {
         { contractId: AUTH_CONTRACTS.signIn.id, suppressSessionExpiry: true },
       )
       .pipe(
-        tap((response) =>
-          this.tokens.set(response.accessToken, response.refreshToken ?? null),
-        ),
+        tap((response) => this.tokens.set(response.accessToken, response.refreshToken ?? null)),
         switchMap((response) =>
           this.loadProfile().pipe(
             catchError(() => of(this.toSessionUser(response.user.id, response.user.email, null))),
@@ -90,12 +82,10 @@ export class LiveAuthApi implements AuthApi {
 
   forgotPassword(email: string): Observable<void> {
     return this.api
-      .post(
-        'api/v1/auth/forgot-password',
-        { email: email.trim() },
-        forgotSchema,
-        { contractId: AUTH_CONTRACTS.forgotPassword.id, suppressSessionExpiry: true },
-      )
+      .post('api/v1/auth/forgot-password', { email: email.trim() }, forgotSchema, {
+        contractId: AUTH_CONTRACTS.forgotPassword.id,
+        suppressSessionExpiry: true,
+      })
       .pipe(map(() => undefined));
   }
 

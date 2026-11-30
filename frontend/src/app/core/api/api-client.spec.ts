@@ -101,7 +101,9 @@ describe('ApiClient', () => {
 
   it('downloads private binary content through the authenticated API pipeline', async () => {
     const { api, http } = setup();
-    const result = firstValueFrom(api.getBlob('items/private.pdf', { contractId: 'test.verified' }));
+    const result = firstValueFrom(
+      api.getBlob('items/private.pdf', { contractId: 'test.verified' }),
+    );
     const req = http.expectOne(`${TEST_API_BASE}/items/private.pdf`);
     expect(req.request.method).toBe('GET');
     expect(req.request.responseType).toBe('blob');

@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -58,8 +65,8 @@ import { ArchitectDirectoryEntry, ArchitectRequest, CustomerApi } from '../custo
           </div>
           <p class="mt-6 text-sm text-muted">
             A new request requires an authoritative current policy version, a ready report and
-            explicit consent. The backend exposes no policy-discovery operation, so this client
-            will not guess or hard-code a version.
+            explicit consent. The backend exposes no policy-discovery operation, so this client will
+            not guess or hard-code a version.
           </p>
         </section>
       </div>

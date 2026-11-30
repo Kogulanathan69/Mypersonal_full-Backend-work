@@ -37,21 +37,19 @@ export class AuthRefreshService {
     }
 
     const refreshUrl = `${requestUrl.slice(0, markerIndex)}${marker}auth/refresh`;
-    this.inFlight = this.rawHttp
-      .post<unknown>(refreshUrl, { refreshToken })
-      .pipe(
-        map((value) => {
-          const parsed = z.safeParse(refreshSchema, value);
-          if (!parsed.success) throw new Error('The refresh response did not match its contract.');
-          return parsed.data;
-        }),
-        tap((response) => this.tokens.set(response.accessToken, response.refreshToken)),
-        map((response) => response.accessToken),
-        finalize(() => {
-          this.inFlight = null;
-        }),
-        shareReplay({ bufferSize: 1, refCount: false }),
-      );
+    this.inFlight = this.rawHttp.post<unknown>(refreshUrl, { refreshToken }).pipe(
+      map((value) => {
+        const parsed = z.safeParse(refreshSchema, value);
+        if (!parsed.success) throw new Error('The refresh response did not match its contract.');
+        return parsed.data;
+      }),
+      tap((response) => this.tokens.set(response.accessToken, response.refreshToken)),
+      map((response) => response.accessToken),
+      finalize(() => {
+        this.inFlight = null;
+      }),
+      shareReplay({ bufferSize: 1, refCount: false }),
+    );
     return this.inFlight;
   }
 

@@ -26,8 +26,8 @@ interface OpsData {
 const EMPTY: OpsData = { audit: [], integrity: null, monitoring: [] };
 
 /**
- * Read-only operational lists: the audit chain and metadata monitoring. The audit
- * and monitoring screens are rebuilt with their write actions in the next slice.
+ * Read-only operational lists: the audit chain and metadata monitoring. They have no write
+ * actions: develop exposes them as read-only.
  */
 @Component({
   selector: 'bm-admin-page',
