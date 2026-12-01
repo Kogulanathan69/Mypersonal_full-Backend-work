@@ -23,74 +23,8 @@ import { methodWording } from './design-method';
   selector: 'bm-design-method-card',
   imports: [Button, FormAlert],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    @if (catalogue().designMethodPolicyAvailable && catalogue().designMethods.length) {
-      <fieldset class="mt-9" [disabled]="saving()">
-        <legend class="text-xl text-text">
-          How should the layout be made?
-          @if (catalogue().designMethodRequired) {
-            <span class="ml-2 text-sm text-muted">Required</span>
-          }
-        </legend>
-        <div class="mt-4 divide-y divide-border border-y border-border">
-          @for (method of catalogue().designMethods; track method) {
-            <label class="flex cursor-pointer items-start gap-4 py-4">
-              <input
-                class="mt-1"
-                type="radio"
-                name="design-method"
-                [value]="method"
-                [checked]="value() === method"
-                (change)="choose(method)"
-              />
-              <span>
-                <span class="block text-text">{{ wording(method).label }}</span>
-                <span class="mt-1 block text-sm text-muted">{{ wording(method).help }}</span>
-              </span>
-            </label>
-          }
-        </div>
-        @if (snapshot(); as current) {
-          <div class="mt-4 flex flex-wrap items-center gap-4">
-            <button
-              bmButton
-              type="button"
-              variant="secondary"
-              [disabled]="!dirty(current) || (catalogue().designMethodRequired && !value())"
-              [loading]="saving()"
-              (click)="save(current)"
-            >
-              Save design method
-            </button>
-            @if (savedNote()) {
-              <p class="text-sm text-muted" role="status">Design method saved.</p>
-            }
-          </div>
-        } @else {
-          <p class="mt-3 text-sm text-muted">
-            This is saved together with your requirements the first time you save them.
-          </p>
-        }
-        @if (failure(); as problem) {
-          <div class="mt-4">
-            <bm-form-alert tone="error" [heading]="problem.heading" [message]="problem.message" />
-            @if (problem.reload) {
-              <button
-                class="mt-3"
-                bmButton
-                size="sm"
-                variant="secondary"
-                type="button"
-                (click)="reload.emit()"
-              >
-                Reload the latest requirements
-              </button>
-            }
-          </div>
-        }
-      </fieldset>
-    }
-  `,
+  templateUrl: './design-method-card.html',
+  styleUrl: './design-method-card.css',
 })
 export class DesignMethodCard {
   readonly projectId = input.required<string>();

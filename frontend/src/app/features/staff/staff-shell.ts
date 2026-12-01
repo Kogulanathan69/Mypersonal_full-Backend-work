@@ -16,14 +16,8 @@ import { buildStaffNav } from '../../layouts/parts/nav.model';
   selector: 'bm-staff-shell',
   imports: [AdminLayout],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<bm-admin-layout
-    portal="Staff"
-    homeLink="/staff"
-    [nav]="nav()"
-    [userName]="session.user()?.displayName ?? null"
-    [role]="roleLabel"
-    (signOut)="signOut()"
-  />`,
+  templateUrl: './staff-shell.html',
+  styleUrl: './staff-shell.css',
 })
 export class StaffShell {
   protected readonly session = inject(SessionStore);

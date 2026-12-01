@@ -189,18 +189,8 @@ const VIEWBOX = viewBox();
   selector: 'bm-static-house-illustration',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
-  template: `
-    <svg [attr.viewBox]="viewBox" class="h-auto w-full" role="img" [attr.aria-label]="label()">
-      @for (shape of shapes(); track $index) {
-        <path
-          [attr.d]="shape.d"
-          [attr.class]="shape.cls"
-          stroke-width="1.5"
-          stroke-linejoin="round"
-        />
-      }
-    </svg>
-  `,
+  templateUrl: './static-house-illustration.html',
+  styleUrl: './static-house-illustration.css',
 })
 export class StaticHouseIllustration {
   readonly stage = input(4);

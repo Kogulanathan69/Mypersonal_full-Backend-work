@@ -30,57 +30,8 @@ export function parseJsonObject(
   selector: 'bm-catalogue-draft-dialog',
   imports: [DialogShell, Button],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <bm-dialog-shell heading="New catalogue draft" titleId="catalogue-draft-title">
-      <p>
-        A catalogue lists room and finish <strong>preferences</strong>. It is not a building
-        regulation. A draft has no effect until it is published.
-      </p>
-      <label class="mt-4 block text-sm font-medium text-text" for="cat-version">Version</label>
-      <input
-        id="cat-version"
-        type="text"
-        autocomplete="off"
-        class="mt-1.5 min-h-11 w-full rounded-md border border-border-strong bg-surface-raised px-3.5 text-text"
-        [value]="version()"
-        (input)="version.set($any($event.target).value)"
-      />
-      <label class="mt-4 block text-sm font-medium text-text" for="cat-provenance"
-        >Provenance (where it comes from, 64 characters at most)</label
-      >
-      <input
-        id="cat-provenance"
-        type="text"
-        maxlength="64"
-        autocomplete="off"
-        class="mt-1.5 min-h-11 w-full rounded-md border border-border-strong bg-surface-raised px-3.5 text-text"
-        [value]="provenance()"
-        (input)="provenance.set($any($event.target).value)"
-      />
-      <label class="mt-4 block text-sm font-medium text-text" for="cat-document"
-        >Document (JSON object)</label
-      >
-      <textarea
-        id="cat-document"
-        rows="8"
-        spellcheck="false"
-        aria-describedby="cat-document-error"
-        class="mt-1.5 w-full rounded-md border bg-surface-raised p-3 font-mono text-sm text-text"
-        [class.border-danger]="documentError()"
-        [class.border-border-strong]="!documentError()"
-        [attr.aria-invalid]="documentError() ? 'true' : null"
-        [value]="text()"
-        (input)="text.set($any($event.target).value)"
-      ></textarea>
-      <p id="cat-document-error" class="mt-1 min-h-5 text-sm text-danger" role="alert">
-        {{ documentError() }}
-      </p>
-      <ng-container dialogActions>
-        <button bmButton variant="ghost" type="button" (click)="ref.close()">Cancel</button>
-        <button bmButton type="button" [disabled]="!valid()" (click)="save()">Create draft</button>
-      </ng-container>
-    </bm-dialog-shell>
-  `,
+  templateUrl: './catalogue-dialogs.catalogue-draft-dialog.html',
+  styleUrl: './catalogue-dialogs.catalogue-draft-dialog.css',
 })
 export class CatalogueDraftDialog {
   protected readonly ref = inject<DialogRef<CatalogueDraftResult>>(DialogRef);
@@ -116,18 +67,8 @@ export class CatalogueDraftDialog {
   selector: 'bm-catalogue-view-dialog',
   imports: [DialogShell, Button],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <bm-dialog-shell [heading]="'Catalogue ' + data.version" titleId="catalogue-view-title">
-      <pre
-        class="max-h-80 overflow-auto rounded-md bg-surface-raised p-3 text-xs text-text"
-        tabindex="0"
-        aria-label="Catalogue document"
-        >{{ text }}</pre>
-      <ng-container dialogActions>
-        <button bmButton type="button" (click)="ref.close()">Close</button>
-      </ng-container>
-    </bm-dialog-shell>
-  `,
+  templateUrl: './catalogue-dialogs.catalogue-view-dialog.html',
+  styleUrl: './catalogue-dialogs.catalogue-view-dialog.css',
 })
 export class CatalogueViewDialog {
   protected readonly data = inject<{ version: string; document: unknown }>(DIALOG_DATA);
@@ -140,28 +81,8 @@ export class CatalogueViewDialog {
   selector: 'bm-catalogue-publish-dialog',
   imports: [DialogShell, Button],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <bm-dialog-shell [heading]="'Publish ' + data.version + '?'" titleId="catalogue-publish-title">
-      <p>
-        Publishing makes this version available to planning. It stays a preference list, never a
-        regulation.
-      </p>
-      <label class="mt-4 block text-sm font-medium text-text" for="cat-effective"
-        >Effective from (optional, your local time)</label
-      >
-      <input
-        id="cat-effective"
-        type="datetime-local"
-        class="mt-1.5 min-h-11 w-full rounded-md border border-border-strong bg-surface-raised px-3.5 text-text"
-        (input)="effective.set($any($event.target).value)"
-      />
-      <p class="mt-1 text-xs text-subtle">Leave empty to publish now.</p>
-      <ng-container dialogActions>
-        <button bmButton variant="ghost" type="button" (click)="ref.close()">Cancel</button>
-        <button bmButton type="button" (click)="publish()">Publish</button>
-      </ng-container>
-    </bm-dialog-shell>
-  `,
+  templateUrl: './catalogue-dialogs.catalogue-publish-dialog.html',
+  styleUrl: './catalogue-dialogs.catalogue-publish-dialog.css',
 })
 export class CataloguePublishDialog {
   protected readonly data = inject<{ version: string }>(DIALOG_DATA);

@@ -10,11 +10,8 @@ import { AdminLayout } from '../../layouts/admin-layout/admin-layout';
   selector: 'bm-admin-shell',
   imports: [AdminLayout],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<bm-admin-layout
-    [userName]="session.user()?.displayName ?? null"
-    [role]="roleLabel"
-    (signOut)="signOut()"
-  />`,
+  templateUrl: './admin-shell.html',
+  styleUrl: './admin-shell.css',
 })
 export class AdminShell {
   /** Shown as a badge in the layout; bound as an input so it is not a DOM `role` attribute. */

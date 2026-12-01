@@ -231,20 +231,8 @@ export function failureView(error: AppError, fallbackHeading: string): FailureVi
   selector: 'bm-admin-failure',
   imports: [Button, FormAlert],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    @if (view(); as v) {
-      <bm-form-alert
-        [heading]="v.heading"
-        [message]="v.message"
-        [reference]="error()?.correlationId"
-      />
-      @if (v.reloadable) {
-        <button bmButton class="mt-3" variant="secondary" type="button" (click)="reload.emit()">
-          Reload
-        </button>
-      }
-    }
-  `,
+  templateUrl: './admin-failure.html',
+  styleUrl: './admin-failure.css',
 })
 export class AdminFailure {
   readonly error = input<AppError | null>(null);

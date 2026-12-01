@@ -17,42 +17,8 @@ import { authAlert } from './auth-messages';
   selector: 'bm-forgot-password',
   imports: [ReactiveFormsModule, RouterLink, Button, FormAlert, FormField, BmInput],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <h1 class="text-2xl text-text">Reset your password</h1>
-    <p class="mt-1 text-sm text-muted">Enter your account email and we'll send a reset link.</p>
-    @if (sent()) {
-      <bm-form-alert
-        class="mt-5"
-        tone="success"
-        heading="Check your email"
-        message="If an account exists for that email, we've sent a link to reset the password. The link expires after a short time."
-      />
-    }
-    @if (alert(); as a) {
-      <bm-form-alert
-        class="mt-5"
-        [tone]="a.tone"
-        [heading]="a.heading"
-        [message]="a.message"
-        [reference]="a.reference"
-      />
-    }
-    <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="mt-6 flex flex-col gap-5">
-      <bm-form-field label="Email" [control]="form.controls.email" [required]="true">
-        <input
-          bmInput
-          type="email"
-          formControlName="email"
-          autocomplete="email"
-          inputmode="email"
-        />
-      </bm-form-field>
-      <button bmButton type="submit" [block]="true" [loading]="submit$.pending()">
-        {{ sent() ? 'Send again' : 'Send reset link' }}
-      </button>
-    </form>
-    <p class="mt-6 text-center text-sm"><a routerLink="/auth/sign-in">Back to sign in</a></p>
-  `,
+  templateUrl: './forgot-password.html',
+  styleUrl: './forgot-password.css',
 })
 export class ForgotPassword {
   private readonly api = inject(AUTH_API);

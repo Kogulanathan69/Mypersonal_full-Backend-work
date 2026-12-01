@@ -28,17 +28,7 @@ import { HowItWorks, LandShowcases } from './sections/workflow-sections';
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block bg-mk-navy text-mk-white' },
-  template: `
-    <bm-static-home-hero />
-    <div class="mk-editorial" id="planning-experience">
-      <bm-how-it-works />
-      <bm-land-showcases />
-      <bm-regulation-showcase />
-      <bm-generation-showcase />
-      <bm-editor-showcase />
-      <bm-architect-showcase />
-      <bm-closing-sections />
-    </div>
-  `,
+  templateUrl: './home-page.html',
+  styleUrl: './home-page.css',
 })
 export class HomePage {}

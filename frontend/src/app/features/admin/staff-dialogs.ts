@@ -14,36 +14,8 @@ export interface StaffModulesDialogData {
   selector: 'bm-staff-modules-dialog',
   imports: [DialogShell, Button],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <bm-dialog-shell heading="Staff modules" titleId="staff-modules-title">
-      <p>
-        Modules <span class="text-text">{{ data.email }}</span> may view. Staff changes are
-        proposals that an admin approves.
-      </p>
-      <fieldset class="mt-4">
-        <legend class="sr-only">Modules</legend>
-        <ul class="flex max-h-64 flex-col gap-2 overflow-y-auto">
-          @for (m of data.allModules; track m) {
-            <li>
-              <label class="flex min-h-11 items-center gap-3 text-text">
-                <input
-                  type="checkbox"
-                  class="size-4 accent-accent"
-                  [checked]="chosen().includes(m)"
-                  (change)="toggle(m)"
-                />
-                {{ m }}
-              </label>
-            </li>
-          }
-        </ul>
-      </fieldset>
-      <ng-container dialogActions>
-        <button bmButton variant="ghost" type="button" (click)="ref.close()">Cancel</button>
-        <button bmButton type="button" (click)="ref.close(chosen())">Save modules</button>
-      </ng-container>
-    </bm-dialog-shell>
-  `,
+  templateUrl: './staff-dialogs.staff-modules-dialog.html',
+  styleUrl: './staff-dialogs.staff-modules-dialog.css',
 })
 export class StaffModulesDialog {
   protected readonly data = inject<StaffModulesDialogData>(DIALOG_DATA);
@@ -70,25 +42,8 @@ export interface TemporaryPasswordDialogData {
   selector: 'bm-temporary-password-dialog',
   imports: [DialogShell, Button],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <bm-dialog-shell heading="Temporary password" titleId="temporary-password-title">
-      <p>
-        Give this password to <span class="text-text">{{ data.email }}</span> through a secure
-        channel. Shown once; the staff member must change it at first sign-in.
-      </p>
-      <p
-        class="mt-4 rounded-md bg-surface-raised p-3 text-center font-mono text-lg break-all text-text select-all"
-        data-testid="temporary-password"
-      >
-        {{ data.temporaryPassword }}
-      </p>
-      <p class="mt-2 text-sm text-muted" role="status">{{ copyMessage() }}</p>
-      <ng-container dialogActions>
-        <button bmButton variant="secondary" type="button" (click)="copy()">Copy password</button>
-        <button bmButton type="button" (click)="ref.close()">Done</button>
-      </ng-container>
-    </bm-dialog-shell>
-  `,
+  templateUrl: './staff-dialogs.temporary-password-dialog.html',
+  styleUrl: './staff-dialogs.temporary-password-dialog.css',
 })
 export class TemporaryPasswordDialog {
   protected readonly data = inject<TemporaryPasswordDialogData>(DIALOG_DATA);

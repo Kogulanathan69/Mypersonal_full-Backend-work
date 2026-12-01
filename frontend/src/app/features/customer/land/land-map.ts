@@ -45,19 +45,8 @@ function ensureStylesheet(doc: Document): void {
 @Component({
   selector: 'bm-land-map',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <div
-      #host
-      class="h-[22rem] w-full overflow-hidden border border-border bg-bg-deep sm:h-[28rem]"
-      role="region"
-      aria-label="Satellite map. Click the map or drag the pin to mark your land."
-    ></div>
-    @if (failed(); as message) {
-      <p class="mt-2 text-sm text-danger" role="alert">{{ message }}</p>
-    } @else if (!ready()) {
-      <p class="mt-2 text-sm text-muted" role="status">Loading the map…</p>
-    }
-  `,
+  templateUrl: './land-map.html',
+  styleUrl: './land-map.css',
 })
 export class LandMap {
   readonly token = input.required<string>();

@@ -22,51 +22,8 @@ export interface ListingResult {
   selector: 'bm-architect-verification-dialog',
   imports: [DialogShell, Button],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <bm-dialog-shell heading="Verification" titleId="architect-verification-title">
-      <p>
-        For <span class="text-text">{{ data.architect.displayName }}</span>. This records what you
-        checked. BuildMind does not certify professional registration.
-      </p>
-      <label class="mt-4 block text-sm font-medium text-text" for="arch-status">Status</label>
-      <select
-        id="arch-status"
-        class="mt-1.5 min-h-11 w-full rounded-md border border-border-strong bg-surface-raised px-3.5 text-text"
-        [value]="status()"
-        (change)="status.set($any($event.target).value)"
-      >
-        <option value="UNVERIFIED">Unverified</option>
-        <option value="VERIFIED">Verified</option>
-        <option value="REJECTED">Rejected</option>
-      </select>
-      <label class="mt-4 block text-sm font-medium text-text" for="arch-reference">
-        Reference to the evidence
-        @if (status() === 'VERIFIED') {
-          <span class="text-accent">*</span>
-        } @else {
-          <span class="text-muted">(optional)</span>
-        }
-      </label>
-      <input
-        id="arch-reference"
-        type="text"
-        maxlength="200"
-        autocomplete="off"
-        class="mt-1.5 min-h-11 w-full rounded-md border border-border-strong bg-surface-raised px-3.5 text-text"
-        [value]="reference()"
-        (input)="reference.set($any($event.target).value)"
-      />
-      <p class="mt-1 text-xs text-subtle">
-        For example the register entry or document you checked (200 characters at most).
-      </p>
-      <ng-container dialogActions>
-        <button bmButton variant="ghost" type="button" (click)="ref.close()">Cancel</button>
-        <button bmButton type="button" [disabled]="!valid()" (click)="save()">
-          Save verification
-        </button>
-      </ng-container>
-    </bm-dialog-shell>
-  `,
+  templateUrl: './architect-dialogs.architect-verification-dialog.html',
+  styleUrl: './architect-dialogs.architect-verification-dialog.css',
 })
 export class ArchitectVerificationDialog {
   protected readonly data = inject<{ architect: AdminArchitect }>(DIALOG_DATA);
@@ -89,47 +46,8 @@ export class ArchitectVerificationDialog {
   selector: 'bm-architect-listing-dialog',
   imports: [DialogShell, Button],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <bm-dialog-shell heading="Directory listing" titleId="architect-listing-title">
-      <p>
-        For <span class="text-text">{{ data.architect.displayName }}</span>. Customers see only
-        listed architects.
-      </p>
-      @if (data.architect.verificationStatus !== 'VERIFIED') {
-        <p class="mt-3 text-sm text-warning" role="status">
-          This architect is not verified, so they cannot be listed yet.
-        </p>
-      }
-      <label class="mt-4 flex min-h-11 items-center gap-3 text-text">
-        <input
-          type="checkbox"
-          class="size-4 accent-accent"
-          [checked]="listed()"
-          (change)="listed.set($any($event.target).checked)"
-        />
-        Listed in the directory
-      </label>
-      <label class="flex min-h-11 items-center gap-3 text-text">
-        <input
-          type="checkbox"
-          class="size-4 accent-accent"
-          [checked]="accepting()"
-          (change)="accepting.set($any($event.target).checked)"
-        />
-        Accepting requests
-      </label>
-      <ng-container dialogActions>
-        <button bmButton variant="ghost" type="button" (click)="ref.close()">Cancel</button>
-        <button
-          bmButton
-          type="button"
-          (click)="ref.close({ isListed: listed(), acceptingRequests: accepting() })"
-        >
-          Save listing
-        </button>
-      </ng-container>
-    </bm-dialog-shell>
-  `,
+  templateUrl: './architect-dialogs.architect-listing-dialog.html',
+  styleUrl: './architect-dialogs.architect-listing-dialog.css',
 })
 export class ArchitectListingDialog {
   protected readonly data = inject<{ architect: AdminArchitect }>(DIALOG_DATA);
