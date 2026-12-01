@@ -115,7 +115,7 @@ The full route list with its evidence is in `../FRONTEND-ROUTE-REGISTER.md`; the
 ### Verification on this branch
 
 - `npm run verify` (typecheck, lint, `format:check`, tokens, contrast, unit tests, production build, mock build): exit 0, 74 test files, 833 tests; 0 raw colours across 317 files; 56 of 56 contrast pairings. The suite was also run again plain and once in shuffled order for each slice.
-- Axe (WCAG 2.2 A/AA), mock build, one worker, four widths: the register step 2, the reports page and every new customer route passed; admin and staff pages passed in their slices; the golden-rule journeys passed 20/20 (5 journeys at 4 widths).
+- Axe (WCAG 2.2 A/AA), mock build, `--workers=1`, the whole `e2e/accessibility.spec.ts` at the final commit: 144 passed, 0 failed, 17.9 minutes. Earlier targeted runs: the register step 2, the reports page and every new customer route passed; admin and staff pages passed in their slices; the golden-rule journeys passed 20/20 (5 journeys at 4 widths).
 - The production `dist` is searched for the demo account strings and the mock modules: no matches.
 - `git diff --stat` against the branch's base shows changes only under `frontend/`.
 

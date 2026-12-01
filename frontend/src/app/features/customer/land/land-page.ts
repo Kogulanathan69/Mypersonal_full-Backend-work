@@ -16,10 +16,11 @@ import { FormAlert } from '../../../shared/ui/form-alert/form-alert';
 import { ErrorState } from '../../../shared/ui/states/error-state';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { CustomerApi, LandEdge, LandGeometry } from '../customer-api';
+import { LandLocationSection } from './land-location-section';
 
 @Component({
   selector: 'bm-land-page',
-  imports: [FormsModule, RouterLink, Button, FormAlert, ErrorState, Skeleton],
+  imports: [FormsModule, RouterLink, Button, FormAlert, ErrorState, Skeleton, LandLocationSection],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a [routerLink]="['/app/projects', id()]" class="text-sm">Back to project</a>
@@ -312,6 +313,12 @@ import { CustomerApi, LandEdge, LandGeometry } from '../customer-api';
           </div>
         </aside>
       </div>
+      <bm-land-location-section
+        [projectId]="id()"
+        [land]="geometry"
+        (saved)="locationSaved($event)"
+        (reload)="load()"
+      />
     }
   `,
 })
@@ -546,6 +553,13 @@ export class LandPage {
           this.confirming.set(false);
         },
       });
+  }
+  /** A saved location is a new land revision: show it and ask for validation and confirmation again. */
+  protected locationSaved(value: LandGeometry): void {
+    this.land.set(value);
+    this.valid.set(false);
+    this.validationMessage.set(null);
+    this.loadEdges();
   }
   private loadEdges(): void {
     this.api
