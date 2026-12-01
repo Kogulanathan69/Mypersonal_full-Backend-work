@@ -7,7 +7,9 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   host: { class: 'block' },
   template: `
     <article class="mx-auto max-w-3xl px-5 py-16 sm:px-8 sm:py-24">
-      <p class="text-sm font-semibold tracking-[0.18em] text-mk-ink-muted uppercase">{{ eyebrow() }}</p>
+      <p class="text-sm font-semibold tracking-[0.18em] text-mk-ink-muted uppercase">
+        {{ eyebrow() }}
+      </p>
       <h1 class="mt-3 text-4xl font-semibold text-mk-ink sm:text-5xl">{{ heading() }}</h1>
       @if (lead()) {
         <p class="mt-5 text-lg text-mk-ink-muted">{{ lead() }}</p>

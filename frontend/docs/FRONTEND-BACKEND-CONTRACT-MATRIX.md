@@ -18,3 +18,5 @@ The Captain backend (`C:\Users\kogul\Documents\BuildMind-Worktrees\captain-full-
 | auth.currentUser | Shell | — | Any | — | unknown | unknown | — | — | session cleared | BLOCKED | — |
 
 All remaining capabilities (projects, surveys, land/CRS, requirements catalogue, regulation evidence, generation, plans, structured editing, AI proposals, reports, architect requests, notifications, admin, staff, architect portal, health) are **not yet declared** because no contract information is available. They will be added row by row from the OpenAPI export.
+
+Operations added on branch `feature/frontend-completion` (admin, staff, customer extras, plan editor, email code) are listed with their contract ids in `application-completion/FRONTEND-BACKEND-CONTRACT-MATRIX.md`, read from BuildMind-Platform `develop` at `cd99aef`.

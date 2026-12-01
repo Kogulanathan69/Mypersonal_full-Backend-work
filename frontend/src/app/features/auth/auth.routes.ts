@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { guestGuard } from '../../core/auth/auth.guards';
+import { authGuard, guestGuard } from '../../core/auth/auth.guards';
 
 /** Authentication pages inside the auth layout. Owner: F — Foundation. */
 export const AUTH_ROUTES: Routes = [
@@ -17,9 +17,20 @@ export const AUTH_ROUTES: Routes = [
     loadComponent: () => import('./register').then((m) => m.Register),
   },
   {
+    path: 'change-password',
+    title: 'Choose a new password',
+    canMatch: [authGuard],
+    loadComponent: () => import('./change-password').then((m) => m.ChangePassword),
+  },
+  {
     path: 'verify',
     title: 'Verify email',
     loadComponent: () => import('./verify-email').then((m) => m.VerifyEmail),
+  },
+  {
+    path: 'verify-code',
+    title: 'Verify your email',
+    loadComponent: () => import('./verify-code').then((m) => m.VerifyCode),
   },
   {
     path: 'forgot-password',

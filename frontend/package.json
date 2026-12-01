@@ -17,7 +17,7 @@
     "check:tokens": "node tools/check-tokens.mjs",
     "check:contrast": "node tools/check-contrast.mjs",
     "e2e": "playwright test",
-    "verify": "npm run typecheck && npm run lint && npm run check:tokens && npm run check:contrast && npm run test:ci && npm run build && npm run build:mock"
+    "verify": "npm run typecheck && npm run lint && npm run format:check && npm run check:tokens && npm run check:contrast && npm run test:ci && npm run build && npm run build:mock"
   },
   "private": true,
   "packageManager": "npm@10.9.9",

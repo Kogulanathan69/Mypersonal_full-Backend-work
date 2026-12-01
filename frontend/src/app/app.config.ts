@@ -18,7 +18,7 @@ import { AUTH_API } from './core/auth/auth-api';
 import { LiveAuthApi } from './core/auth/live-auth-api';
 import { RuntimeConfigService } from './core/config/runtime-config.service';
 import { GlobalErrorHandler } from './core/errors/global-error-handler';
-import { API_INTERCEPTORS } from './core/http';
+import { buildApiInterceptors } from './core/http';
 import { BuildMindTitleStrategy } from './core/routing/title-strategy';
 import { routes } from './app.routes';
 
@@ -35,7 +35,7 @@ export const appConfig: ApplicationConfig = {
       withComponentInputBinding(),
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled', anchorScrolling: 'enabled' }),
     ),
-    provideHttpClient(withFetch(), withInterceptors(API_INTERCEPTORS)),
+    provideHttpClient(withFetch(), withInterceptors(buildApiInterceptors(environment.useMocks))),
     provideAppInitializer(() => inject(RuntimeConfigService).load()),
   ],
 };

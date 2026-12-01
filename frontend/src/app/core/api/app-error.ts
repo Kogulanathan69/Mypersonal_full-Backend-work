@@ -23,6 +23,8 @@ export interface AppErrorInit {
   message: string;
   status?: number;
   correlationId?: string;
+  /** Backend machine code (ProblemDetails `code`), e.g. PASSWORD_CHANGE_REQUIRED. Safe to show. */
+  code?: string;
   /** Field-level messages keyed by form control name (from ProblemDetails `errors`). */
   fieldErrors?: Readonly<Record<string, readonly string[]>>;
   /** Developer detail for logs only (already redacted). Never shown to users. */
@@ -33,6 +35,7 @@ export class AppError extends Error {
   readonly kind: AppErrorKind;
   readonly status?: number;
   readonly correlationId?: string;
+  readonly code?: string;
   readonly fieldErrors: Readonly<Record<string, readonly string[]>>;
   readonly detail?: string;
 
@@ -42,6 +45,7 @@ export class AppError extends Error {
     this.kind = init.kind;
     this.status = init.status;
     this.correlationId = init.correlationId;
+    this.code = init.code;
     this.fieldErrors = init.fieldErrors ?? {};
     this.detail = init.detail;
   }

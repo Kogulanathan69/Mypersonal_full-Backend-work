@@ -6,12 +6,12 @@ import { Drawer } from '../../shared/ui/drawer/drawer';
 import { Icon } from '../../shared/ui/icon/icon';
 import { AccountMenu } from '../parts/account-menu';
 import { BrandLogo } from '../parts/brand-logo';
-import { ADMIN_NAV } from '../parts/nav.model';
+import { ADMIN_NAV, NavGroup } from '../parts/nav.model';
 import { SkipLink } from '../parts/skip-link';
 
 /**
- * Admin Portal shell (A02–A18): same brand, distinct structure — a sidebar for operational
- * sections and an "Admin" marker so staff always know which portal they are in.
+ * Portal shell for the admin and staff portals: same brand, a sidebar for operational sections
+ * and a portal marker so people always know which portal they are in.
  * Owner: F — Foundation. Role and name are wired to verified claims in step 7.
  */
 @Component({
@@ -33,8 +33,8 @@ import { SkipLink } from '../parts/skip-link';
   template: `
     <bm-skip-link />
     <ng-template #navList>
-      <nav aria-label="Admin">
-        @for (group of nav; track group.label) {
+      <nav [attr.aria-label]="portal()">
+        @for (group of nav(); track group.label) {
           <p
             class="mt-5 mb-2 px-3 text-[0.7rem] font-semibold tracking-wider text-subtle uppercase first:mt-0"
           >
@@ -64,15 +64,15 @@ import { SkipLink } from '../parts/skip-link';
       class="sticky top-0 z-30 hidden h-dvh w-64 shrink-0 flex-col border-r border-border bg-bg-deep lg:flex"
     >
       <div class="flex h-16 items-center gap-3 border-b border-border px-5">
-        <bm-brand-logo link="/admin" [showTagline]="false" />
-        <bm-badge tone="accent">Admin</bm-badge>
+        <bm-brand-logo [link]="homeLink()" [showTagline]="false" />
+        <bm-badge tone="accent">{{ portal() }}</bm-badge>
       </div>
       <div class="flex-1 overflow-y-auto px-3 py-5">
         <ng-container *ngTemplateOutlet="navList" />
       </div>
     </aside>
 
-    <bm-drawer [(open)]="menuOpen" label="Admin navigation">
+    <bm-drawer [(open)]="menuOpen" [label]="portal() + ' navigation'">
       <ng-container *ngTemplateOutlet="navList" />
     </bm-drawer>
 
@@ -86,11 +86,15 @@ import { SkipLink } from '../parts/skip-link';
           [attr.aria-expanded]="menuOpen()"
           (click)="menuOpen.set(true)"
         >
-          <bm-icon name="menu" [size]="24" label="Open admin navigation" />
+          <bm-icon
+            name="menu"
+            [size]="24"
+            [label]="'Open ' + portal().toLowerCase() + ' navigation'"
+          />
         </button>
         <div class="flex items-center gap-2 lg:hidden">
-          <bm-brand-logo link="/admin" [showTagline]="false" />
-          <bm-badge tone="accent">Admin</bm-badge>
+          <bm-brand-logo [link]="homeLink()" [showTagline]="false" />
+          <bm-badge tone="accent">{{ portal() }}</bm-badge>
         </div>
         <div class="ml-auto flex items-center gap-3">
           @if (role()) {
@@ -115,6 +119,10 @@ export class AdminLayout {
   readonly role = input<string | null>(null);
   readonly signOut = output<void>();
 
-  protected readonly nav = ADMIN_NAV;
+  /** Sidebar groups. Defaults to the admin navigation; the staff portal passes its own. */
+  readonly nav = input<readonly NavGroup[]>(ADMIN_NAV);
+  /** Portal name shown as a badge and used in labels ("Admin", "Staff"). */
+  readonly portal = input('Admin');
+  readonly homeLink = input('/admin');
   protected readonly menuOpen = signal(false);
 }

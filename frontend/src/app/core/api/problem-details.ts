@@ -12,6 +12,8 @@ export const problemDetailsSchema = z.looseObject({
   detail: z.optional(z.string()),
   instance: z.optional(z.string()),
   traceId: z.optional(z.string()),
+  /** Stable machine code from the backend (`code` extension), e.g. PERMISSION_DENIED. */
+  code: z.optional(z.string()),
   errors: z.optional(z.record(z.string(), z.array(z.string()))),
 });
 

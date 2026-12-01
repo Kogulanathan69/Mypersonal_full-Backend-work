@@ -39,6 +39,7 @@ export function toAppError(error: unknown, online = true, requestCorrelationId?:
       message: kind === 'validation' && problem?.title ? problem.title : USER_MESSAGES[kind],
       fieldErrors,
       correlationId,
+      code: problem?.code,
       detail: `HTTP ${error.status} ${error.statusText || ''}`.trim(),
     });
   }

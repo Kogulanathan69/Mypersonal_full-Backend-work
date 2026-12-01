@@ -1,2 +1,30 @@
-import{ChangeDetectionStrategy,Component,inject}from'@angular/core';import{Router}from'@angular/router';import{take}from'rxjs';import{AUTH_API}from'../../core/auth/auth-api';import{SessionStore}from'../../core/auth/session.store';import{AdminLayout}from'../../layouts/admin-layout/admin-layout';
-@Component({selector:'bm-admin-shell',imports:[AdminLayout],changeDetection:ChangeDetectionStrategy.OnPush,template:`<bm-admin-layout [userName]="session.user()?.displayName??null" role="Admin" (signOut)="signOut()"/>`})export class AdminShell{protected readonly session=inject(SessionStore);private readonly auth=inject(AUTH_API);private readonly router=inject(Router);protected signOut(){this.auth.signOut().pipe(take(1)).subscribe({next:()=>void this.router.navigate(['/auth/sign-in']),error:()=>void this.router.navigate(['/auth/sign-in'])});}}
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { take } from 'rxjs';
+import { AUTH_API } from '../../core/auth/auth-api';
+import { SessionStore } from '../../core/auth/session.store';
+import { AdminLayout } from '../../layouts/admin-layout/admin-layout';
+
+/** Admin portal shell: the sidebar layout plus sign-out. Access is decided by `roleGuard('ADMIN')`. */
+@Component({
+  selector: 'bm-admin-shell',
+  imports: [AdminLayout],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<bm-admin-layout
+    [userName]="session.user()?.displayName ?? null"
+    [role]="roleLabel"
+    (signOut)="signOut()"
+  />`,
+})
+export class AdminShell {
+  /** Shown as a badge in the layout; bound as an input so it is not a DOM `role` attribute. */
+  protected readonly roleLabel = 'Admin';
+  protected readonly session = inject(SessionStore);
+  private readonly auth = inject(AUTH_API);
+  private readonly router = inject(Router);
+
+  protected signOut(): void {
+    const toSignIn = () => void this.router.navigate(['/auth/sign-in']);
+    this.auth.signOut().pipe(take(1)).subscribe({ next: toSignIn, error: toSignIn });
+  }
+}

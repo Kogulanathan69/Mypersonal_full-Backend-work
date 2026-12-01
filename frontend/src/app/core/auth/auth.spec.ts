@@ -103,8 +103,8 @@ describe('UnavailableAuthApi fallback', () => {
   it('records verified auth contracts and keeps incompatible verification flows blocked', () => {
     TestBed.inject(UnavailableAuthApi);
     const auth = listContracts().filter((c) => c.id.startsWith('auth.'));
-    expect(auth.length).toBe(9);
-    expect(auth.filter((c) => c.status === 'VERIFIED')).toHaveLength(7);
+    expect(auth.length).toBe(14);
+    expect(auth.filter((c) => c.status === 'VERIFIED')).toHaveLength(12);
     expect(auth.filter((c) => c.status === 'BLOCKED').map((c) => c.id)).toEqual([
       'auth.resendVerification',
       'auth.verifyEmail',

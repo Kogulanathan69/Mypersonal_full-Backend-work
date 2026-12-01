@@ -20,10 +20,18 @@ describe('ReviewPage', () => {
             listArchitectRequests: () =>
               of([
                 {
-                  requestId: 'r1', projectId: 'p1', recipientId: 'a1', reportId: 'report-1',
-                  documentIds: [], policyVersion: 'policy-7', consentedAtUtc: '2026-11-28T00:00:00Z',
-                  requestedAtUtc: '2026-11-28T00:00:00Z', stateVersion: 1, status: 'Accepted',
-                  withdrawnAtUtc: null, delivery: 'Delivered',
+                  requestId: 'r1',
+                  projectId: 'p1',
+                  recipientId: 'a1',
+                  reportId: 'report-1',
+                  documentIds: [],
+                  policyVersion: 'policy-7',
+                  consentedAtUtc: '2026-11-28T00:00:00Z',
+                  requestedAtUtc: '2026-11-28T00:00:00Z',
+                  stateVersion: 1,
+                  status: 'Accepted',
+                  withdrawnAtUtc: null,
+                  delivery: 'Delivered',
                 },
               ]),
           },

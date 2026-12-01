@@ -10,13 +10,8 @@ import { CustomerApi } from './customer-api';
   selector: 'bm-customer-shell',
   imports: [CustomerLayout],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <bm-customer-layout
-      [userName]="session.user()?.displayName ?? null"
-      [notificationCount]="unread()"
-      (signOut)="signOut()"
-    />
-  `,
+  templateUrl: './customer-shell.html',
+  styleUrl: './customer-shell.css',
 })
 export class CustomerShell {
   protected readonly session = inject(SessionStore);

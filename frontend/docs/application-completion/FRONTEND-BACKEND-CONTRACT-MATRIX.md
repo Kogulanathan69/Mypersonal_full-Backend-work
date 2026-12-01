@@ -49,3 +49,106 @@ from marketing content.
 - Private responses are `Cache-Control: no-store`.
 - The backend guide recommends a same-origin Angular proxy for local development. The current API
   runtime is stopped and no committed operator-specific CORS origin is authorized.
+
+
+## Branch `feature/frontend-completion`: contracts read from develop `cd99aef`
+
+Everything below was declared `VERIFIED` by reading the BuildMind-Platform `develop` source at
+`cd99aef` (endpoint modules, request and response DTOs, validators), not by running that backend. The
+evidence string on each contract in the code names the files. Runtime evidence for these operations
+is the mock build only (unit specs that read the mock replies through the real response schemas, and
+axe and journey checks in a browser). None of them has been run against a live backend yet.
+
+Operations that develop does not provide are not built, and are recorded in
+`../FRONTEND-INTEGRATION-GAP-REGISTER.md` (for example: no customer account lookup for ownership
+transfer; the requirement catalogue read, item 12, stays open because the backend change was
+withdrawn).
+
+| Area | Method | Path | Contract id |
+| --- | --- | --- | --- |
+| Admin | GET | `/api/v1/admin/modules` | `admin.modules` |
+| Admin | GET | `/api/v1/admin/dashboard` | `admin.dashboard` |
+| Admin | GET | `/api/v1/admin/customers` | `admin.customers.list` |
+| Admin | GET | `/api/v1/admin/accounts` | `admin.accounts.list` |
+| Admin | GET | `/api/v1/admin/accounts/{userId}` | `admin.accounts.detail` |
+| Admin | POST | `/api/v1/admin/accounts/{userId}/suspend` | `admin.accounts.suspend` |
+| Admin | POST | `/api/v1/admin/accounts/{userId}/activate` | `admin.accounts.activate` |
+| Admin | POST | `/api/v1/admin/accounts/{userId}/roles` | `admin.accounts.roles` |
+| Admin | POST | `/api/v1/admin/accounts/{userId}/invitation` | `admin.accounts.invitation` |
+| Admin | GET | `/api/v1/admin/staff` | `admin.staff.list` |
+| Admin | POST | `/api/v1/admin/staff` | `admin.staff.create` |
+| Admin | PUT | `/api/v1/admin/staff/{userId}/modules` | `admin.staff.modules` |
+| Admin | POST | `/api/v1/admin/staff/{userId}/temporary-password` | `admin.staff.temporaryPassword` |
+| Admin | GET | `/api/v1/admin/proposals` | `admin.proposals.list` |
+| Admin | POST | `/api/v1/admin/proposals/{proposalId}/approve` | `admin.proposals.approve` |
+| Admin | POST | `/api/v1/admin/proposals/{proposalId}/reject` | `admin.proposals.reject` |
+| Admin | GET | `/api/v1/admin/tasks` | `admin.tasks.list` |
+| Admin | POST | `/api/v1/admin/tasks` | `admin.tasks.create` |
+| Admin | GET | `/api/v1/admin/tasks/{taskId}` | `admin.tasks.detail` |
+| Admin | POST | `/api/v1/admin/tasks/{taskId}/status` | `admin.tasks.status` |
+| Admin | GET | `/api/v1/admin/policies` | `admin.policies.list` |
+| Admin | PUT | `/api/v1/admin/policies/{key}` | `admin.policies.set` |
+| Admin | GET | `/api/v1/admin/catalogues` | `admin.catalogues.list` |
+| Admin | GET | `/api/v1/admin/catalogues/{version}` | `admin.catalogues.detail` |
+| Admin | POST | `/api/v1/admin/catalogues` | `admin.catalogues.create` |
+| Admin | POST | `/api/v1/admin/catalogues/{version}/publish` | `admin.catalogues.publish` |
+| Admin | POST | `/api/v1/admin/catalogues/{version}/retire` | `admin.catalogues.retire` |
+| Admin | GET | `/api/v1/admin/architects` | `admin.architects.list` |
+| Admin | POST | `/api/v1/admin/architects` | `admin.architects.create` |
+| Admin | POST | `/api/v1/admin/architects/{recipientId}/verification` | `admin.architects.verification` |
+| Admin | PUT | `/api/v1/admin/architects/{recipientId}/listing` | `admin.architects.listing` |
+| Admin | GET | `/api/v1/subscriptions/plans` | `admin.entitlements.plans` |
+| Admin | POST | `/api/v1/admin/users/{userId}/entitlements` | `admin.entitlements.grant` |
+| Admin | GET | `/api/v1/admin/audit` | `admin.audit.list` |
+| Admin | GET | `/api/v1/admin/audit/verify` | `admin.audit.verify` |
+| Admin | GET | `/api/v1/admin/monitoring/{kind}` | `admin.monitoring` |
+| Admin | GET | `/api/v1/admin/regulations/documents` | `admin.regulations.documents` |
+| Admin | GET | `/api/v1/admin/regulations/extractions` | `admin.regulations.extractions.list` |
+| Admin | POST | `/api/v1/admin/regulations/extractions` | `admin.regulations.extractions.start` |
+| Admin | GET | `/api/v1/admin/regulations/extractions/{jobId}` | `admin.regulations.extractions.detail` |
+| Admin | POST | `/api/v1/admin/regulations/extractions/{jobId}/retry` | `admin.regulations.extractions.retry` |
+| Admin | GET | `/api/v1/admin/regulations/extractions/{jobId}/review-package` | `admin.regulations.extractions.reviewPackage` |
+| Admin | GET | `/api/v1/admin/regulations/rule-candidates` | `admin.regulations.candidates.list` |
+| Admin | GET | `/api/v1/admin/regulations/rule-candidates/{candidateId}` | `admin.regulations.candidates.detail` |
+| Admin | POST | `/api/v1/admin/regulations/rule-candidates/{candidateId}/verify` | `admin.regulations.candidates.verify` |
+| Admin | POST | `/api/v1/admin/regulations/rule-candidates/{candidateId}/reject` | `admin.regulations.candidates.reject` |
+| Admin | POST | `/api/v1/admin/regulations/rule-candidates/{candidateId}/publish-proposal` | `admin.regulations.candidates.publishProposal` |
+| Staff | GET | `/api/v1/staff/dashboard` | `staff.dashboard` |
+| Staff | GET | `/api/v1/staff/tasks` | `staff.tasks.list` |
+| Staff | GET | `/api/v1/staff/tasks/{taskId}` | `staff.tasks.detail` |
+| Staff | POST | `/api/v1/staff/tasks/{taskId}/status` | `staff.tasks.status` |
+| Staff | POST | `/api/v1/staff/tasks/{taskId}/notes` | `staff.tasks.note` |
+| Staff | POST | `/api/v1/staff/tasks/{taskId}/project-review` | `staff.tasks.projectReview` |
+| Staff | GET | `/api/v1/staff/proposals` | `staff.proposals.list` |
+| Staff | POST | `/api/v1/staff/proposals` | `staff.proposals.submit` |
+| Staff | POST | `/api/v1/staff/proposals/{proposalId}/withdraw` | `staff.proposals.withdraw` |
+| Staff | GET | `/api/v1/staff/monitoring/{kind}` | `staff.monitoring` |
+| Staff | GET | `/api/v1/staff/policies` | `staff.policies` |
+| Staff | GET | `/api/v1/staff/regulatory-constraints` | `staff.regulatoryConstraints` |
+| Staff | GET | `/api/v1/staff/regulations/rule-candidates` | `staff.regulations.candidates.list` |
+| Customer | GET | `/api/v1/subscriptions/plans` | `customer.subscriptions.plans` |
+| Customer | GET | `/api/v1/users/me/entitlement` | `customer.entitlement.get` |
+| Customer | POST | `/api/v1/subscriptions/checkout` | `customer.subscriptions.checkout` |
+| Customer | POST | `/api/v1/projects/{projectId}/feasibility` | `customer.feasibility.assess` |
+| Customer | POST | `/api/v1/projects/{projectId}/archive` | `customer.projects.archive` |
+| Customer | POST | `/api/v1/projects/{projectId}/restore` | `customer.projects.restore` |
+| Customer | POST | `/api/v1/projects/{projectId}/transfer-ownership` | `customer.projects.transfer` |
+| Customer | PUT | `/api/v1/projects/{id}/design-method` | `customer.requirements.design-method.save` |
+| Customer | GET | `/api/v1/projects/{projectId}/generation-jobs/{jobId}/compare` | `customer.generation.compare` |
+| Customer | POST | `/api/v1/projects/{projectId}/plans/manual` | `customer.plans.manual.create` |
+| Auth | GET | `/api/v1/users/me/access` | `auth.access` |
+| Auth | POST | `/api/v1/users/me/password` | `auth.changePassword` |
+| Auth | POST | `/api/v1/auth/send-otp` | `auth.emailOtp.send` |
+| Auth | POST | `/api/v1/auth/resend-otp` | `auth.emailOtp.resend` |
+| Auth | POST | `/api/v1/auth/verify-otp` | `auth.emailOtp.verify` |
+
+Notes that matter when going live:
+
+- Plan edit commands are checked client-side against the same rules as develop's Pydantic models and
+  .NET validator before they are sent (`src/app/shared/plan/`; 72 shared fixtures; the parity script
+  `tools/check-plan-command-parity.py` ran them against the real Pydantic models, 72/72 agreed).
+- Checkout works only when the server's payment provider is `sandbox-verified`; otherwise it answers
+  503 `PAYMENT_PROVIDER_NOT_CONFIGURED` and the page says payments are not available.
+- Email codes (`/auth/send-otp`, `/auth/resend-otp`, `/auth/verify-otp`) work only when the server has
+  email OTP enabled. The authenticated 64-hex flow under `/users/me/email-verification` is a different
+  endpoint and is used by the profile page.

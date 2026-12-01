@@ -1,9 +1,12 @@
-import { Type } from '@angular/core';
+import { Provider, Type } from '@angular/core';
+import { provideCoreHttpTesting } from '../../../testing/core-test-providers';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import { AppError } from '../../core/api/app-error';
+import { AccessProfile, AccessService } from '../../core/auth/access.service';
 import { AUTH_API, AuthApi, SessionUser } from '../../core/auth/auth-api';
+import { AuthTokenStore } from '../../core/auth/auth-token.store';
 import { SessionStore } from '../../core/auth/session.store';
 import { ForgotPassword } from './forgot-password';
 import { Register } from './register';
@@ -32,11 +35,13 @@ const fakeApi = (overrides: Partial<Fake> = {}): Fake => ({
   ...overrides,
 });
 
-async function render<T>(cmp: Type<T>, url: string, api?: Fake) {
+async function render<T>(cmp: Type<T>, url: string, api?: Fake, extra: Provider[] = []) {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([{ path: '**', component: cmp }]),
       ...(api ? [{ provide: AUTH_API, useValue: api }] : []),
+      ...provideCoreHttpTesting(),
+      ...extra,
     ],
   });
   const router = TestBed.inject(Router);
@@ -74,20 +79,90 @@ describe('Sign in', () => {
     expect(el.querySelector('[role="status"]')?.textContent).toContain('Not connected yet');
   });
 
-  it('on success stores the session and goes to a safe return URL only', async () => {
+  const profile = (over: Partial<AccessProfile> = {}): AccessProfile => ({
+    userId: 'user-1',
+    roles: [],
+    modules: [],
+    mustChangePassword: false,
+    homeArea: 'CUSTOMER',
+    ...over,
+  });
+  const accessFake = (result: AccessProfile | Error) => ({
+    load: vi.fn(() => (result instanceof Error ? throwError(() => result) : of(result))),
+  });
+  const signInAs = async (
+    access: ReturnType<typeof accessFake>,
+    url = '/auth/sign-in',
+    beforeSubmit?: () => void,
+  ) => {
     const api = fakeApi();
-    const { router, type, submit } = await render(
-      SignIn,
-      '/auth/sign-in?returnUrl=%2F%2Fevil.example',
-      api,
-    );
-    const nav = vi.spyOn(router, 'navigateByUrl');
-    await type('input[type=email]', 'nimal@example.lk');
-    await type('bm-password-input input', 'secret123');
-    await submit();
+    const view = await render(SignIn, url, api, [{ provide: AccessService, useValue: access }]);
+    const nav = vi.spyOn(view.router, 'navigateByUrl');
+    await view.type('input[type=email]', 'nimal@example.lk');
+    await view.type('bm-password-input input', 'secret123');
+    beforeSubmit?.();
+    await view.submit();
+    return { ...view, api, nav };
+  };
+
+  it('on success stores the session and goes to a safe return URL only', async () => {
+    const access = accessFake(profile());
+    const { api, nav } = await signInAs(access, '/auth/sign-in?returnUrl=%2F%2Fevil.example');
     expect(api.signIn).toHaveBeenCalledWith({ email: 'nimal@example.lk', password: 'secret123' });
     expect(TestBed.inject(SessionStore).user()?.displayName).toBe('Nimal');
+    expect(access.load).toHaveBeenCalledTimes(1);
     expect(nav).toHaveBeenCalledWith('/app/dashboard');
+  });
+
+  it.each([
+    ['ADMIN', ['ADMIN'], '/admin'],
+    ['STAFF', ['STAFF'], '/staff'],
+    ['ARCHITECT', ['ARCHITECT'], '/architect'],
+    ['CUSTOMER', [], '/app/dashboard'],
+  ] as const)('lands a %s on their own area from /users/me/access', async (area, roles, url) => {
+    const { nav } = await signInAs(accessFake(profile({ homeArea: area, roles: [...roles] })));
+    expect(nav).toHaveBeenCalledWith(url);
+  });
+
+  it('sends a temporary-password account to change its password first', async () => {
+    const { nav } = await signInAs(
+      accessFake(profile({ homeArea: 'STAFF', roles: ['STAFF'], mustChangePassword: true })),
+      '/auth/sign-in?returnUrl=%2Fstaff%2Ftasks',
+    );
+    expect(nav).toHaveBeenCalledWith('/auth/change-password');
+  });
+
+  it('keeps a return URL only when the user may use that area', async () => {
+    const staff = profile({ homeArea: 'STAFF', roles: ['STAFF'] });
+    const allowed = await signInAs(accessFake(staff), '/auth/sign-in?returnUrl=%2Fstaff%2Ftasks');
+    expect(allowed.nav).toHaveBeenCalledWith('/staff/tasks');
+    TestBed.resetTestingModule();
+    const denied = await signInAs(accessFake(staff), '/auth/sign-in?returnUrl=%2Fadmin%2Faccounts');
+    expect(denied.nav).toHaveBeenCalledWith('/staff');
+  });
+
+  it('ends the session and shows an alert when the access profile cannot be loaded', async () => {
+    const { el, nav } = await signInAs(
+      accessFake(new AppError({ kind: 'server', message: 'The server had a problem.' })),
+      '/auth/sign-in',
+      () => TestBed.inject(AuthTokenStore).set('token', 'refresh'),
+    );
+    expect(nav).not.toHaveBeenCalled();
+    expect(TestBed.inject(SessionStore).isAuthenticated()).toBe(false);
+    expect(TestBed.inject(AuthTokenStore).accessToken()).toBeNull();
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('The server had a problem.');
+  });
+
+  it('has a single sign-in form with no admin, staff or architect variants', async () => {
+    const { el } = await render(SignIn, '/auth/sign-in', fakeApi());
+    expect(el.querySelectorAll('form')).toHaveLength(1);
+    expect(el.querySelectorAll('[role="tab"]')).toHaveLength(0);
+    expect(el.textContent?.toLowerCase()).not.toMatch(/admin|staff|architect/);
+  });
+
+  it('confirms a password change after redirecting back from the change-password page', async () => {
+    const { el } = await render(SignIn, '/auth/sign-in?changed=1', fakeApi());
+    expect(el.querySelector('[role="status"]')?.textContent).toContain('Password changed');
   });
 
   it('maps a 401 to an incorrect-credentials message and blocks double submission', async () => {
@@ -113,9 +188,9 @@ describe('Register', () => {
     const { el, type, submit } = await render(Register, '/auth/register', api);
     await type('input[type=email]', 'nimal@example.lk');
     const pw = el.querySelectorAll<HTMLInputElement>('bm-password-input input');
-    pw[0]!.value = 'fifteen-chars-01';
+    pw[0]!.value = 'eight-chars-01';
     pw[0]!.dispatchEvent(new Event('input'));
-    pw[1]!.value = 'fifteen-chars-02';
+    pw[1]!.value = 'eight-chars-02';
     pw[1]!.dispatchEvent(new Event('input'));
     await submit();
     expect(api.register).not.toHaveBeenCalled();
@@ -129,7 +204,7 @@ describe('Register', () => {
     await type('input[type=email]', 'nimal@example.lk ');
     const pw = el.querySelectorAll<HTMLInputElement>('bm-password-input input');
     for (const p of [pw[0]!, pw[1]!]) {
-      p.value = 'fifteen-chars-01';
+      p.value = 'eight-chars-01';
       p.dispatchEvent(new Event('input'));
     }
     el.querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
@@ -139,7 +214,7 @@ describe('Register', () => {
       fullName: '',
       email: 'nimal@example.lk',
       phone: null,
-      password: 'fifteen-chars-01',
+      password: 'eight-chars-01',
       acceptedTerms: true,
     });
     expect(el.querySelector('h1')?.textContent).toBe('Account created');
@@ -168,14 +243,14 @@ describe('Reset password', () => {
     expect(router.url).not.toContain('token');
     const pw = el.querySelectorAll<HTMLInputElement>('bm-password-input input');
     for (const p of [pw[0]!, pw[1]!]) {
-      p.value = 'new-password-123';
+      p.value = 'new-pass-1234';
       p.dispatchEvent(new Event('input'));
     }
     await submit();
     expect(api.resetPassword).toHaveBeenCalledWith({
       email: 'nimal@example.lk',
       token: 'abc.def',
-      password: 'new-password-123',
+      password: 'new-pass-1234',
     });
     expect(el.querySelector('h1')?.textContent).toBe('Password updated');
   });
@@ -196,7 +271,7 @@ describe('Reset password', () => {
     );
     const pw = el.querySelectorAll<HTMLInputElement>('bm-password-input input');
     for (const p of [pw[0]!, pw[1]!]) {
-      p.value = 'new-password-123';
+      p.value = 'new-pass-1234';
       p.dispatchEvent(new Event('input'));
     }
     await submit();
