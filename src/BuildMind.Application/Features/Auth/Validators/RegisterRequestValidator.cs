@@ -44,13 +44,13 @@ public sealed class RegisterRequestValidator
                 "REQUIRED",
                 "Password is required.");
         }
-        else if (request.Password.Length < 15 ||
-                 request.Password.Length > 128)
+        else if (request.Password.Length < 8 ||
+                 request.Password.Length > 64)
         {
             result.AddError(
                 "Password",
                 "INVALID_LENGTH",
-                "Password must contain 15 to 128 characters.");
+                "Password must contain 8 to 64 characters.");
         }
 
         return result;

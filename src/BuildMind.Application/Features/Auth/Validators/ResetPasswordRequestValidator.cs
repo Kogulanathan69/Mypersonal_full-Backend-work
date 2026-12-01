@@ -52,13 +52,13 @@ public sealed class ResetPasswordRequestValidator
                 "REQUIRED",
                 "New password is required.");
         }
-        else if (request.NewPassword.Length < 15 ||
-                 request.NewPassword.Length > 128)
+        else if (request.NewPassword.Length < 8 ||
+                 request.NewPassword.Length > 64)
         {
             result.AddError(
                 "NewPassword",
                 "INVALID_LENGTH",
-                "Password must contain 15 to 128 characters.");
+                "Password must contain 8 to 64 characters.");
         }
 
         if (string.IsNullOrWhiteSpace(request.ConfirmPassword))

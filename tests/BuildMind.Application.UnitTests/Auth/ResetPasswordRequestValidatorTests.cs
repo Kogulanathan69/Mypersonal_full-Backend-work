@@ -115,8 +115,8 @@ public sealed class ResetPasswordRequestValidatorTests
     }
 
     [Theory]
-    [InlineData(14)]
-    [InlineData(129)]
+    [InlineData(7)]
+    [InlineData(65)]
     public void InvalidPasswordLength_ShouldFail(int length)
     {
         var password = new string('a', length);
@@ -133,8 +133,8 @@ public sealed class ResetPasswordRequestValidatorTests
     }
 
     [Theory]
-    [InlineData(15)]
-    [InlineData(128)]
+    [InlineData(8)]
+    [InlineData(64)]
     public void ValidPasswordLength_ShouldPass(int length)
     {
         var password = new string('a', length);
