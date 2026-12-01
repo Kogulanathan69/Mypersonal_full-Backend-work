@@ -6,7 +6,7 @@ import { AppError } from '../../core/api/app-error';
 import { ChangePassword } from './change-password';
 
 const OLD = 'Temporary-Pass-12345';
-const NEW = 'a-brand-new-passphrase-1';
+const NEW = 'BrandNewPass-1';
 
 async function render(api: Partial<AccountSecurityApi>) {
   TestBed.configureTestingModule({
@@ -36,7 +36,7 @@ async function render(api: Partial<AccountSecurityApi>) {
 }
 
 describe('Change password', () => {
-  it('validates required fields, the 15 to 128 character policy and the match before calling the API', async () => {
+  it('validates required fields, the 8 to 15 character policy and the match before calling the API', async () => {
     const api = { changePassword: vi.fn(() => of(undefined)) };
     const { el, fill, submit } = await render(api);
     await submit();

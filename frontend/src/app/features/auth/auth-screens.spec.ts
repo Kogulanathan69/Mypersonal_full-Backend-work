@@ -188,9 +188,9 @@ describe('Register', () => {
     const { el, type, submit } = await render(Register, '/auth/register', api);
     await type('input[type=email]', 'nimal@example.lk');
     const pw = el.querySelectorAll<HTMLInputElement>('bm-password-input input');
-    pw[0]!.value = 'fifteen-chars-01';
+    pw[0]!.value = 'eight-chars-01';
     pw[0]!.dispatchEvent(new Event('input'));
-    pw[1]!.value = 'fifteen-chars-02';
+    pw[1]!.value = 'eight-chars-02';
     pw[1]!.dispatchEvent(new Event('input'));
     await submit();
     expect(api.register).not.toHaveBeenCalled();
@@ -204,7 +204,7 @@ describe('Register', () => {
     await type('input[type=email]', 'nimal@example.lk ');
     const pw = el.querySelectorAll<HTMLInputElement>('bm-password-input input');
     for (const p of [pw[0]!, pw[1]!]) {
-      p.value = 'fifteen-chars-01';
+      p.value = 'eight-chars-01';
       p.dispatchEvent(new Event('input'));
     }
     el.querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
@@ -214,7 +214,7 @@ describe('Register', () => {
       fullName: '',
       email: 'nimal@example.lk',
       phone: null,
-      password: 'fifteen-chars-01',
+      password: 'eight-chars-01',
       acceptedTerms: true,
     });
     expect(el.querySelector('h1')?.textContent).toBe('Account created');
@@ -243,14 +243,14 @@ describe('Reset password', () => {
     expect(router.url).not.toContain('token');
     const pw = el.querySelectorAll<HTMLInputElement>('bm-password-input input');
     for (const p of [pw[0]!, pw[1]!]) {
-      p.value = 'new-password-123';
+      p.value = 'new-pass-1234';
       p.dispatchEvent(new Event('input'));
     }
     await submit();
     expect(api.resetPassword).toHaveBeenCalledWith({
       email: 'nimal@example.lk',
       token: 'abc.def',
-      password: 'new-password-123',
+      password: 'new-pass-1234',
     });
     expect(el.querySelector('h1')?.textContent).toBe('Password updated');
   });
@@ -271,7 +271,7 @@ describe('Reset password', () => {
     );
     const pw = el.querySelectorAll<HTMLInputElement>('bm-password-input input');
     for (const p of [pw[0]!, pw[1]!]) {
-      p.value = 'new-password-123';
+      p.value = 'new-pass-1234';
       p.dispatchEvent(new Event('input'));
     }
     await submit();

@@ -155,7 +155,17 @@ export class EmailCodeStep {
 
   protected readonly sendAlert = computed(() => {
     const e = this.sending.error();
-    return e ? authAlert(e, 'verify') : null;
+    if (!e) return null;
+    if (e.kind === 'not-found') {
+      return {
+        heading: 'Email verification is optional right now',
+        message:
+          'This backend does not require a verification code. You can sign in directly below.',
+        tone: 'warning' as const,
+        reference: e.correlationId,
+      };
+    }
+    return authAlert(e, 'verify');
   });
   /** The server answers every failed attempt the same way: a 400, with nothing about why. */
   protected readonly wrongCode = computed(() => {

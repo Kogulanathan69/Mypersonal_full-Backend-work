@@ -7,7 +7,7 @@ import { AUTH_API } from '../../core/auth/auth-api';
 import { EmailOtpApi } from './email-otp-api';
 import { Register } from './register';
 
-const PASSWORD = 'a-long-enough-password';
+const PASSWORD = 'valid-pass-123';
 
 /** Registration continues to a second step: confirm the email with a six-digit code. */
 describe('Register step 2: email code', () => {

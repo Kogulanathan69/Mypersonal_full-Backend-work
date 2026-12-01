@@ -91,19 +91,19 @@ describe('mock backend (demo data)', () => {
     const wrong = (await error(
       call('POST', 'api/v1/users/me/password', {
         currentPassword: 'nope',
-        newPassword: 'a-brand-new-passphrase-1',
-        confirmPassword: 'a-brand-new-passphrase-1',
+        newPassword: 'BrandNewPass-1',
+        confirmPassword: 'BrandNewPass-1',
       }),
     )) as AppError;
     expect(wrong.code).toBe('CURRENT_PASSWORD_INCORRECT');
     await call('POST', 'api/v1/users/me/password', {
       currentPassword: 'Temporary-Pass-12345',
-      newPassword: 'a-brand-new-passphrase-1',
-      confirmPassword: 'a-brand-new-passphrase-1',
+      newPassword: 'BrandNewPass-1',
+      confirmPassword: 'BrandNewPass-1',
     });
     const stale = (await error(call('GET', 'api/v1/users/me/access'))) as AppError;
     expect(stale.kind).toBe('unauthorized');
-    await login('staff-temp@demo.test', 'a-brand-new-passphrase-1');
+    await login('staff-temp@demo.test', 'BrandNewPass-1');
     const profile = await firstValueFrom(TestBed.inject(AccessService).load());
     expect(profile.mustChangePassword).toBe(false);
   });

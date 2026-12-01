@@ -93,7 +93,7 @@ import { EmailCodeStep } from './email-code-step';
           label="Password"
           [control]="form.controls.password"
           [required]="true"
-          hint="15 to 128 characters."
+          hint="8 to 15 characters."
         >
           <bm-password-input
             formControlName="password"
