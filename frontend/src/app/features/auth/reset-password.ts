@@ -54,7 +54,7 @@ import { readLinkToken } from './link-token';
           label="New password"
           [control]="form.controls.password"
           [required]="true"
-          hint="8 to 15 characters."
+          hint="8 to 64 characters."
         >
           <bm-password-input
             formControlName="password"

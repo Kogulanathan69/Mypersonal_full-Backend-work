@@ -49,7 +49,7 @@ import { authAlert } from './auth-messages';
         label="New password"
         [control]="form.controls.newPassword"
         [required]="true"
-        hint="8 to 15 characters."
+        hint="8 to 64 characters."
       >
         <bm-password-input
           formControlName="newPassword"

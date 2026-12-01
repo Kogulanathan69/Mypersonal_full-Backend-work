@@ -198,7 +198,7 @@ export const authHandler: MockHandler = ({ path, method, body, token }) => {
     const next = text(b['newPassword']);
     if (user.password !== text(b['currentPassword']))
       return problem(422, 'CURRENT_PASSWORD_INCORRECT');
-    if (next.length < 8 || next.length > 15 || next !== text(b['confirmPassword']))
+    if (next.length < 8 || next.length > 64 || next !== text(b['confirmPassword']))
       return problem(400, 'VALIDATION_FAILED');
     user.password = next;
     user.mustChangePassword = false;

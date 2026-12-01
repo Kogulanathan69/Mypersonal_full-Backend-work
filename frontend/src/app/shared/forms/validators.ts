@@ -13,7 +13,7 @@ export interface PasswordPolicy {
 
 export const DEFAULT_PASSWORD_POLICY: PasswordPolicy = {
   minLength: 8,
-  maxLength: 15,
+  maxLength: 64,
   requireLetter: false,
   requireDigit: false,
 };

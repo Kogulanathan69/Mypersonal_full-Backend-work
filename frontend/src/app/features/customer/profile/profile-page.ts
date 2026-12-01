@@ -196,7 +196,7 @@ import {
               label="New password"
               [control]="passwordForm.controls.newPassword"
               [required]="true"
-              hint="8 to 15 characters."
+              hint="8 to 64 characters."
               ><bm-password-input
                 formControlName="newPassword"
                 autocomplete="new-password"

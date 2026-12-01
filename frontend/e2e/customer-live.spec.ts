@@ -48,7 +48,7 @@ async function registerAndVerifyIfEnabled(
 test.describe('live customer application', () => {
   test.skip(!liveApi, 'Set BUILDMIND_LIVE_API to run against the authorized disposable backend.');
 
-  test('registers with 8-15 password, confirms email OTP via Mailpit, and signs in via UI', async ({
+  test('registers with 8-64 password, confirms email OTP via Mailpit, and signs in via UI', async ({
     page,
     request,
   }) => {
@@ -57,7 +57,7 @@ test.describe('live customer application', () => {
     const password = `Bm!${suffix.slice(0, 8)}9a`;
 
     await page.goto('/auth/register');
-    await expect(page.getByText('8 to 15 characters.')).toBeVisible();
+    await expect(page.getByText('8 to 64 characters.')).toBeVisible();
     await page.getByLabel('Email').fill(email);
     await page.getByRole('textbox', { name: 'Password', exact: true }).fill(password);
     await page.getByRole('textbox', { name: 'Confirm password', exact: true }).fill(password);
