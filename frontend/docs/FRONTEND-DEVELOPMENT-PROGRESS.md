@@ -4,11 +4,10 @@ Owner: F — Foundation. Updated at every checkpoint so work can resume after an
 
 ## Workspace
 
-- Location (cloud workspace, no git): `/home/claude/buildmind-work/frontend`
-- Evidence: `/home/claude/buildmind-work/evidence/` (logs, screenshots)
-- Ad-hoc browser checks (not shipped): `/home/claude/buildmind-work/checks/`
-- Node 22.23.5 in this workspace (inside Angular 22's range); team target Node 26 LTS
-- Git: **none**. No commits, branches, pushes, PRs or deployments have been made.
+- Location: `frontend/` (Angular workspace)
+- Evidence: `docs/application-completion/evidence/`
+- Node 22.23.5 (inside Angular 22's range); team target Node 26 LTS
+- Git: work arrives as reviewed pull requests.
 
 ## Phase status
 
